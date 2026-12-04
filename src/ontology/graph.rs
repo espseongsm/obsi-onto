@@ -121,10 +121,12 @@ impl Graph {
         }
     }
 
+    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.triples.len()
     }
 
+    #[cfg(test)]
     pub fn triples(&self) -> impl Iterator<Item = [&Term; 3]> {
         self.triples.iter().map(|ids| ids.map(|id| &self.terms[id]))
     }

@@ -1,6 +1,6 @@
 {
   "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-  "model_fingerprint": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2:634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99:fastembed0.7.4:dim384:input-v1",
+  "model_fingerprint": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2:634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99:ort2.0.0-rc.15:dim384:input-v1",
   "fixture_notes": 5,
   "questions": 20,
   "metrics": {
@@ -9,38 +9,38 @@
       "mrr_at_5": 0.9416666666666667,
       "strict_precision_at_5": 0.26250000000000007,
       "source_verification": 1.0,
-      "mean_seconds": 0.0004999520984711126
+      "mean_seconds": 0.0003336792499999999
     },
     "semantic": {
       "hit_at_5": 1.0,
       "mrr_at_5": 0.785,
       "strict_precision_at_5": 0.20916666666666672,
       "source_verification": 1.0,
-      "mean_seconds": 0.003296377247897908
+      "mean_seconds": 0.00320610425
     },
     "hybrid": {
       "hit_at_5": 1.0,
       "mrr_at_5": 0.645,
       "strict_precision_at_5": 0.20000000000000004,
       "source_verification": 1.0,
-      "mean_seconds": 0.032352841649844775
+      "mean_seconds": 0.003160920799999999
     }
   },
   "initial_index": {
     "body_reads": 10,
     "embedding_calls": 34,
     "files_checked": 5,
-    "seconds": 0.8188,
-    "cpu_seconds": 1.0099,
+    "seconds": 0.5815,
+    "cpu_seconds": 0.7958,
     "disk_input_blocks": 0,
-    "total_seconds": 0.8307792910200078
+    "total_seconds": 0.581985291
   },
   "unchanged_scan": {
     "body_reads": 0,
     "embedding_calls": 0,
     "files_checked": 5,
-    "seconds": 0.0009,
-    "cpu_seconds": 0.0006,
+    "seconds": 0.0002,
+    "cpu_seconds": 0.0002,
     "disk_input_blocks": 0
   },
   "cases": [

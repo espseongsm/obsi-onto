@@ -125,7 +125,7 @@ fn the_runtime_in_the_fingerprint_is_the_built_ort_version() {
 
 /// The real model against vectors from Python fastembed. It needs the downloaded model, so it
 /// runs only on request:
-/// `OBSI_TEST_DATA_DIR=<data dir with models/> OBSI_TEST_VECTORS=<json> cargo test -- --ignored`.
+/// `OBSI_TEST_DATA_DIR=<data dir with models/> OBSI_TEST_VECTORS=<json> cargo test --release matches_python -- --ignored`.
 /// The JSON is `{"texts": [...], "vectors": [[...], ...]}`.
 #[test]
 #[ignore = "needs the downloaded local model"]

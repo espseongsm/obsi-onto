@@ -1,5 +1,4 @@
 //! The projection, its checks and the graph expansion of `app/ontology.py`.
-//! `scripts/parity.py` compares the full graph with the Python graph.
 
 use super::*;
 use std::fs;
