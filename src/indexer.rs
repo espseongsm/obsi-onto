@@ -26,7 +26,7 @@ fn usage() -> (f64, i64) {
     let mut raw: libc::rusage = unsafe { std::mem::zeroed() };
     // SAFETY: `raw` is a writable rusage structure.
     unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut raw) };
-    let seconds = |time: libc::timeval| time.tv_sec as f64 + f64::from(time.tv_usec) / 1e6;
+    let seconds = |time: libc::timeval| time.tv_sec as f64 + time.tv_usec as f64 / 1e6;
     (
         seconds(raw.ru_utime) + seconds(raw.ru_stime),
         raw.ru_inblock,
