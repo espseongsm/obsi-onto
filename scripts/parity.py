@@ -5,8 +5,13 @@
 Each vault is indexed twice, into two temporary databases, without an embedding model.
 Notes, passages, search tokens and links must be equal. Note IDs, passage IDs and index
 times are random or ordered differently, so rows are compared by path and line.
+
+Then both implementations project the RDF graph of the Python database, after the script adds
+reviewed and unreviewed candidates. The triples, the check result and the graph neighbors of
+every active passage must be equal.
 """
 
+import json
 import os
 import sqlite3
 import subprocess
@@ -17,9 +22,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from rdflib import Literal  # noqa: E402
+
 from app.config import Config  # noqa: E402
 from app.indexer import Indexer  # noqa: E402
 from app.models import Embedder  # noqa: E402
+from app.ontology import Ontology  # noqa: E402
 from app.storage import Store  # noqa: E402
 
 RUST = ROOT / "target/release/obsi-onto"
@@ -38,6 +46,20 @@ LINKS = (
     "LEFT JOIN notes tn ON tn.id=l.target_note LEFT JOIN sections ts ON ts.id=l.target_section"
 )
 
+ACTIVE = (
+    "SELECT s.id FROM sections s JOIN notes n ON n.id=s.note_id "
+    "WHERE n.state='ready' AND n.revision=s.revision ORDER BY s.id"
+)
+# kind, topic, quote, event_date, activity_state, status
+REVIEWS = (
+    ("Claim", "A기업", "검토한 판단", "2026-09-20", None, "accepted"),
+    ("Activity", "프로젝트 B", "진행한 일", None, "done", "accepted"),
+    ("Activity", "셀프서비스", "", "", "planned", "accepted"),
+    ("Claim", "a/b c~", "인용", None, None, "accepted"),
+    ("Claim", "검토 전", "보류", None, None, "pending"),
+    ("Claim", "거절", "거절됨", None, None, "rejected"),
+)
+
 
 def python_index(vault, data):
     config = Config(data_dir=data, generation_url="", generation_model="")
@@ -50,6 +72,73 @@ def python_index(vault, data):
 def rust_index(vault, data):
     env = {**os.environ, "OBSI_DATA_DIR": str(data)}
     subprocess.run([RUST, vault], env=env, check=True, stdout=subprocess.DEVNULL)
+
+
+def add_reviews(store):
+    sections = [row["id"] for row in store.rows(ACTIVE)]
+    if not sections:
+        return
+    with store.transaction() as db:
+        for index, review in enumerate(REVIEWS):
+            db.execute(
+                "INSERT INTO candidates(section_id,revision,kind,topic,quote,event_date,"
+                "activity_state,status) VALUES(?,1,?,?,?,?,?,?)",
+                (sections[index * 7 % len(sections)], *review),
+            )
+        store.put("generation", store.get("generation", 0) + 1)
+
+
+def term(value):
+    if isinstance(value, Literal):
+        return {"literal": str(value), "datatype": str(value.datatype) if value.datatype else None}
+    return str(value)
+
+
+def python_graph(data):
+    config = Config(data_dir=data, generation_url="", generation_model="")
+    store = Store(data / "index.sqlite3", config.embedding_dim)
+    add_reviews(store)
+    ontology = Ontology(store)
+    ontology.refresh()
+    sections = [row["id"] for row in store.rows(ACTIVE)]
+    result = {
+        "generation": ontology.version,
+        "validation": ontology.validation,
+        "triples": [[term(value) for value in triple] for triple in ontology.graph],
+        "neighbors": ontology.neighbors(sections),
+    }
+    store.close()
+    return result
+
+
+def rust_graph(data):
+    env = {**os.environ, "OBSI_DATA_DIR": str(data)}
+    run = subprocess.run([RUST, "--graph"], env=env, check=True, capture_output=True, text=True)
+    return json.loads(run.stdout)
+
+
+def compare_graph(data):
+    python, rust = python_graph(data), rust_graph(data)
+    differences = 0
+    for key in ("generation", "validation", "neighbors"):
+        if python[key] != rust[key]:
+            differences += 1
+            print(f"  graph {key}")
+            print(f"    python: {str(python[key])[:500]}")
+            print(f"    rust:   {str(rust[key])[:500]}")
+    triples = [
+        {json.dumps(triple, ensure_ascii=False, sort_keys=True) for triple in side["triples"]}
+        for side in (python, rust)
+    ]
+    for name, extra in (("python", triples[0] - triples[1]), ("rust", triples[1] - triples[0])):
+        differences += len(extra)
+        for line in sorted(extra)[:10]:
+            print(f"    only {name}: {line}")
+    print(
+        f"  graph: {len(triples[0])} python triples, {len(triples[1])} rust, "
+        f"{len(python['neighbors'])} neighbors"
+    )
+    return differences
 
 
 def dump(data):
@@ -73,6 +162,7 @@ def compare(vault):
             (base / name).mkdir()
             index(vault, base / name)
             dumps.append(dump(base / name))
+        graph_differences = compare_graph(base / "python")
     differences = 0
     for table in ("notes", "sections", "links"):
         python, rust = dumps[0][table], dumps[1][table]
@@ -84,7 +174,7 @@ def compare(vault):
                     print(f"    python: {python.get(key)}")
                     print(f"    rust:   {rust.get(key)}")
         print(f"  {table}: {len(python)} python, {len(rust)} rust")
-    return differences
+    return differences + graph_differences
 
 
 def main():
