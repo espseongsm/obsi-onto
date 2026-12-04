@@ -98,6 +98,11 @@ pub fn rows(db: &Connection, sql: &str, params: impl Params) -> Result<Vec<Map<S
     Ok(result)
 }
 
+/// A text column of a row; an empty string for NULL.
+pub fn text<'a>(row: &'a Map<String, Value>, column: &str) -> &'a str {
+    row.get(column).and_then(Value::as_str).unwrap_or("")
+}
+
 pub fn get(db: &Connection, key: &str) -> Result<Option<Value>> {
     let found = rows(db, "SELECT value FROM settings WHERE key=?", [key])?;
     Ok(found
