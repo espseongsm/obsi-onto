@@ -7,6 +7,8 @@ publish = false
 
 [dependencies]
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+dotenvy = "0.15.7"
+flate2 = "1.1.11"
 libc = "0.2.191"
 parking_lot = "0.12.5"
 percent-encoding = "2.3.2"
@@ -15,6 +17,8 @@ rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 sha2 = "0.11.3"
 sqlite-vec = "=0.1.6"
+tiny_http = "0.12.0"
+ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 yaml-rust2 = "0.13.2"
 

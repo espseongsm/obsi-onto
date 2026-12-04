@@ -330,10 +330,13 @@ Only one vault is connected at a time. Changing folders requires deleting the pr
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest -q
+cargo fmt --check
+cargo build --release --locked
+cargo test --locked
 npm ci --ignore-scripts
 npm run test:graph
 npx playwright install --only-shell chromium
-npm run test:browser
+npm run test:browser   # needs the release build
 ```
 
 Check syntax for changed browser/build JavaScript with `node --check path/to/file.js`. Rebuild the locally bundled renderer only when necessary:
@@ -389,8 +392,8 @@ The backend moves from Python to Rust in steps. The browser interface, the `/api
 | 2 | Markdown and frontmatter parsing, file reads, link resolution, indexing | Done |
 | 3 | RDF projection, structural validation, graph neighbors | Done |
 | 4 | Retrieval, rank fusion, source verification | Done |
-| 5 | HTTP server, local security boundary, static files | Not started |
-| 6 | Question jobs, SSE, model calls, suggestions, retention | Not started |
+| 5 | HTTP server, local security boundary, static files | Done |
+| 6 | Question jobs, SSE, model calls, suggestions, retention | Done |
 | 7 | File watching and local embeddings | Not started |
 | 8 | Benchmark comparison and removal of the Python code | Not started |
 
@@ -403,3 +406,16 @@ Known differences from Python in step 2: files are indexed in sorted path order,
 Step 3 has no SHACL engine. `src/ontology/shapes.rs` checks the four shapes of `ontology/shapes.ttl` directly (counts, classes, datatypes, minimum values); a test keeps its targets and paths equal to that file, so a change to `shapes.ttl` must also change `shapes.rs`. Known differences from Python in step 3: when a check fails, the report text differs from pySHACL; the first line, `Relationship provenance validation failed: `, is the same. The graph views (`/api/graph`, the answer graph) move with the HTTP server in step 5.
 
 Step 4 keeps the Python store's locking: the SQLite connection sits behind a reentrant lock, and a nested transaction is a savepoint. The semantic search route is checked with deterministic test vectors; the comparison with the real model comes with the local embeddings in step 7.
+
+Steps 5 and 6 add the server: `obsi-onto [--port N]` serves the browser interface and every `/api/*` route on `127.0.0.1` (`tiny_http`, 32 worker threads). It keeps the FastAPI boundary: the origin and `Sec-Fetch-Site` checks, the session token, the 64 KiB body limit, the trusted host names and the security headers on every reply. Question jobs run on two worker threads and keep the Python job tables, events, conflict questions and restart rules. Model calls use `ureq` with `rustls`; gzip and deflate bodies are decoded with byte limits. Suggested questions, history retention and relationship candidates move with them. The browser tests now start the release build through `tests/browser_server.cjs`.
+
+Check the HTTP contract with a script that starts both servers on the same vault and compares status, asks in each mode, graphs, conversations, jobs, error replies, retention and deletion. On `examples/vault` and `tests/parity-vault` it found 0 differences.
+
+Known differences from Python in steps 5 and 6:
+
+- There is no `/docs`, `/redoc` or `/openapi.json`.
+- A 422 reply lists `type`, `loc` and `msg` for each failed field; it does not send `input` or `ctx`.
+- Until step 7, `/api/status` reports `"watching": false`. Changes are found at startup, after a sleep and by the periodic reconciliation, not by file events.
+- Until step 7, local semantic search is not available; "Prepare model" reports this.
+- A model reply must start within 60 seconds, as in Python, but the whole body can take up to 300 seconds.
+- The progress stream (`/api/query-jobs/{id}/events`) closes the connection after each stream; the interface polls and does not use it.

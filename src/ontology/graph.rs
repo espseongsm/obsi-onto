@@ -97,6 +97,23 @@ impl Graph {
         self.lookup(&self.subjects, key)
     }
 
+    /// One object of `subject` and `predicate`, as rdflib `Graph.value`.
+    pub fn value(&self, subject: &Term, predicate: &str) -> Option<&Term> {
+        self.objects(subject, predicate).next()
+    }
+
+    /// Every (subject, object) pair of `predicate`.
+    pub fn subject_objects<'a>(
+        &'a self,
+        predicate: &str,
+    ) -> impl Iterator<Item = (&'a Term, &'a Term)> + use<'a> {
+        let wanted = self.predicate(predicate);
+        self.triples
+            .iter()
+            .filter(move |[_, p, _]| Some(*p) == wanted)
+            .map(|[s, _, o]| (&self.terms[*s], &self.terms[*o]))
+    }
+
     pub fn has(&self, subject: &Term, predicate: &str, object: &Term) -> bool {
         match (self.id(subject), self.predicate(predicate), self.id(object)) {
             (Some(s), Some(p), Some(o)) => self.triples.contains(&[s, p, o]),

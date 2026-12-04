@@ -19,7 +19,7 @@ use crate::storage::{self, Store, rows, text};
 
 type Row = Map<String, Value>;
 
-const DAILY_PATTERN: &str = r"^\d{4}-\d{2}-\d{2}$";
+pub const DAILY_PATTERN: &str = r"^\d{4}-\d{2}-\d{2}$";
 
 /// CPU seconds of this process and the count of disk input blocks.
 fn usage() -> (f64, i64) {

@@ -5,6 +5,9 @@ use std::path::{Path, PathBuf};
 
 use crate::error::{Result, invalid};
 
+/// The project folder, which holds `web/` and `examples/vault`.
+pub const ROOT: &str = env!("CARGO_MANIFEST_DIR");
+
 pub const LOCAL_MODEL: &str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2";
 
 #[derive(Debug, Clone)]

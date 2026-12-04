@@ -2,7 +2,7 @@
 //! Python reference: `app/search.py`.
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
@@ -65,6 +65,11 @@ const QUOTE: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'.')
     .remove(b'-')
     .remove(b'~');
+
+/// An Obsidian link that opens `path`, encoded as Python `urlencode(..., quote_via=quote)`.
+pub fn obsidian_uri(path: &str) -> String {
+    format!("obsidian://open?path={}", utf8_percent_encode(path, QUOTE))
+}
 
 fn insensitive(pattern: &str) -> Regex {
     Regex::new(&format!("(?i){pattern}")).unwrap()
@@ -191,9 +196,10 @@ pub struct Retrieved {
 }
 
 /// The Python exception name that the same failure has, for warnings that name it.
-fn python_name(error: &Error) -> &'static str {
+pub fn python_name(error: &Error) -> &'static str {
     match error {
-        Error::Invalid(_) => "ValueError",
+        Error::Invalid(_) | Error::Unprocessable(_) => "ValueError",
+        Error::Missing => "KeyError",
         Error::Db(_) => "OperationalError",
         Error::Io(_) => "OSError",
     }
@@ -311,13 +317,7 @@ impl Search {
         let mut item = row.clone();
         item.insert("citation".into(), json!(format!("S{}", row["id"])));
         item.insert("routes".into(), json!(routes));
-        item.insert(
-            "uri".into(),
-            json!(format!(
-                "obsidian://open?path={}",
-                utf8_percent_encode(&path, QUOTE)
-            )),
-        );
+        item.insert("uri".into(), json!(obsidian_uri(&path)));
         Ok(item)
     }
 
@@ -446,6 +446,8 @@ impl Search {
         }
         if mode == "hybrid" && !scores.order.is_empty() {
             let seeds = scores.best(5);
+            // Lock order: the store, then the ontology, everywhere.
+            let _db = self.store.lock();
             let found = self.ontology.lock().neighbors(&self.store, &seeds)?;
             let mut related = Vec::new();
             for path in found

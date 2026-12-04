@@ -30,8 +30,6 @@ jobs:
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run pytest -q
       - run: npm run test:graph
-      - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run test:browser
       - name: Audit locked Python dependencies
         run: |
           uv export --frozen --no-emit-project --format requirements-txt --output-file /tmp/requirements-audit.txt > /dev/null
@@ -53,6 +51,13 @@ jobs:
       - run: cargo fmt --check
       - run: cargo build --release --locked
       - run: cargo test --locked
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Browser tests against the Rust release build
+        run: npm run test:browser
       - run: uv sync --locked
       - name: Compare the Rust and Python indexes, graphs and search results
         run: uv run python scripts/parity.py

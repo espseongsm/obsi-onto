@@ -43,9 +43,16 @@ pub fn unix_seconds() -> f64 {
 
 /// The current UTC time, such as `2026-12-04T05:12:33.123456+00:00`.
 pub fn now() -> String {
-    let elapsed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default();
+    stamp(SystemTime::now())
+}
+
+/// The UTC time `days` days ago, in the format of `now`.
+pub fn days_ago(days: u64) -> String {
+    stamp(SystemTime::now() - std::time::Duration::from_secs(days * 86_400))
+}
+
+pub fn stamp(time: SystemTime) -> String {
+    let elapsed = time.duration_since(UNIX_EPOCH).unwrap_or_default();
     let (seconds, micros) = (elapsed.as_secs() as i64, elapsed.subsec_micros());
     let (days, rest) = (seconds.div_euclid(86_400), seconds.rem_euclid(86_400));
     // Days to a civil date (Howard Hinnant's algorithm).
@@ -96,5 +103,6 @@ mod tests {
         let value = now();
         assert_eq!(value.len(), 32);
         assert!(value.ends_with("+00:00") && iso_date(&value[..10]).is_some());
+        assert!(days_ago(30) < value && days_ago(31) < days_ago(30));
     }
 }
