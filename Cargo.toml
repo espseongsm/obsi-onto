@@ -10,6 +10,8 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock", "s
 dotenvy = "0.15.7"
 flate2 = "1.1.11"
 libc = "0.2.191"
+notify = "8.2.2"
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-native", "copy-dylibs", "api-31"] }
 parking_lot = "0.12.5"
 percent-encoding = "2.3.2"
 regex = "1.13.2"
@@ -18,7 +20,8 @@ serde_json = { version = "1.0.154", features = ["preserve_order"] }
 sha2 = "0.11.3"
 sqlite-vec = "=0.1.6"
 tiny_http = "0.12.0"
-ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
+tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+ureq = { version = "3.5.2", default-features = false, features = ["rustls", "platform-verifier"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 yaml-rust2 = "0.13.2"
 

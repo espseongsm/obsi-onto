@@ -394,7 +394,7 @@ The backend moves from Python to Rust in steps. The browser interface, the `/api
 | 4 | Retrieval, rank fusion, source verification | Done |
 | 5 | HTTP server, local security boundary, static files | Done |
 | 6 | Question jobs, SSE, model calls, suggestions, retention | Done |
-| 7 | File watching and local embeddings | Not started |
+| 7 | File watching and local embeddings | Done |
 | 8 | Benchmark comparison and removal of the Python code | Not started |
 
 Both implementations must open the same database file. Compare performance with `docs/benchmarks/process_baseline.py`, which drives a server process over HTTP; pass the Rust binary with `--server`. Python baselines (median of five runs, 1,000 synthetic notes): without the embedding model, peak memory 145.2 MB, total CPU 8.07 s; with the model, peak memory 832.3 MB, total CPU 44.9 s. See `docs/benchmarks/python-process-baseline*.json`.
@@ -415,7 +415,19 @@ Known differences from Python in steps 5 and 6:
 
 - There is no `/docs`, `/redoc` or `/openapi.json`.
 - A 422 reply lists `type`, `loc` and `msg` for each failed field; it does not send `input` or `ctx`.
-- Until step 7, `/api/status` reports `"watching": false`. Changes are found at startup, after a sleep and by the periodic reconciliation, not by file events.
-- Until step 7, local semantic search is not available; "Prepare model" reports this.
 - A model reply must start within 60 seconds, as in Python, but the whole body can take up to 300 seconds.
 - The progress stream (`/api/query-jobs/{id}/events`) closes the connection after each stream; the interface polls and does not use it.
+
+Step 7 adds file watching and local embeddings:
+
+- File events come from `notify` 8 (FSEvents on macOS, inotify on Linux) and use the same debounced queue as Python. A rescan flag (FSEvents `MustScanSubDirs`, `UserDropped`, `KernelDropped`, or an inotify overflow) marks every note for checking and requests a deep scan. A notification error shows "File watching stopped. File metadata will be checked again.", checks all metadata and starts a new watch.
+- The local model is the fastembed export `Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q`, pinned to revision `faf4aa42` with the size and SHA-256 digest of each file. It runs with ONNX Runtime 1.31 (`ort` 2.0.0-rc.15, linked into the binary) and `tokenizers` 0.22, with fastembed's settings: truncation at 128 tokens, batch-longest padding, batches of 16, 2 threads, all graph optimizations, and mean pooling in `f64` without normalization.
+- "Prepare model" keeps correct cached files and downloads only missing or changed ones from Hugging Face over HTTPS. The download uses the system trust store, so it works on a network that inspects TLS with a company certificate. The cache layout is the same as fastembed's, in `models/` of the app data folder.
+- The fingerprint in `models/ready.json` ends with the runtime, `ort2.0.0-rc.15`. On the first start after Python, the vector key changes, so the stored vectors are rebuilt from the cached weights without a download. A test keeps this runtime name equal to the `ort` version in `Cargo.toml`.
+- An external embedding endpoint (`OBSI_EMBEDDING=external`) uses the same bounded HTTP reader as generation and the `OBSI_EMBED_API_KEY` bearer key.
+
+Check the local model against Python fastembed with `OBSI_TEST_DATA_DIR=<app data folder> OBSI_TEST_VECTORS=<json> cargo test -- --ignored`, where the JSON holds texts and their Python vectors. On 29 texts (Korean, English, emoji, empty text and texts longer than 128 tokens), the lowest cosine similarity was 0.9999999999999997, with cached files and after a new download.
+
+Semantic search over HTTP, with the real model in both servers: semantic answers were identical. On the same database, all hybrid answers, their routes and graph paths were also identical. When each server builds its own index, 3 of 18 hybrid answers listed two passages in a different order. The graph route sorts neighbors by section IRI, and section IDs and note IDs differ between two separately built indexes (see step 2).
+
+The release binary is about 38 MB because ONNX Runtime is linked into it.

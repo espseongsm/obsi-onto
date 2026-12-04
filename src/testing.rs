@@ -156,3 +156,15 @@ pub fn cite_first(user: &Value, text: &str) -> Answer {
     let citation = user["evidence"][0]["citation"].clone();
     Answer::Content(json!({"sentences": [{"text": text, "citations": [citation]}]}).to_string())
 }
+
+/// Wait up to 8 seconds for `check` to become true.
+pub fn wait_until(check: impl Fn() -> bool) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(8);
+    while std::time::Instant::now() < deadline {
+        if check() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    panic!("timed out waiting for the service");
+}
