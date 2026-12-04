@@ -8,7 +8,8 @@ times are random or ordered differently, so rows are compared by path and line.
 
 Then both implementations project the RDF graph of the Python database, after the script adds
 reviewed and unreviewed candidates. The triples, the check result and the graph neighbors of
-every active passage must be equal.
+every active passage must be equal. Last, both answer the same questions on that database:
+the plan, the verified evidence rows in order, the graph paths and the warnings must be equal.
 """
 
 import json
@@ -28,6 +29,7 @@ from app.config import Config  # noqa: E402
 from app.indexer import Indexer  # noqa: E402
 from app.models import Embedder  # noqa: E402
 from app.ontology import Ontology  # noqa: E402
+from app.search import Search, plan  # noqa: E402
 from app.storage import Store  # noqa: E402
 
 RUST = ROOT / "target/release/obsi-onto"
@@ -59,6 +61,19 @@ REVIEWS = (
     ("Claim", "검토 전", "보류", None, None, "pending"),
     ("Claim", "거절", "거절됨", None, None, "rejected"),
 )
+
+# question, domain, start, end; each is asked in each mode.
+QUESTIONS = (
+    ("계약 검토", "all", None, None),
+    ("A기업 매수 검토", "all", None, None),
+    ("A기업과 B기업을 비교해줘", "investment", None, None),
+    ("프로젝트 진행 검토 기록", "work", "2026-09-01", "2026-09-30"),
+    ("고객 포털 셀프서비스", "all", None, None),
+    ("What did I record about the portal?", "all", None, None),
+    ("지난주 업무를 요약해줘", "all", None, None),
+    ("담당자 일정 요구사항", "all", "2026-09-01", None),
+)
+MODES = ("lexical", "semantic", "hybrid")
 
 
 def python_index(vault, data):
@@ -141,6 +156,62 @@ def compare_graph(data):
     return differences
 
 
+def python_search(data):
+    config = Config(data_dir=data, generation_url="", generation_model="")
+    store = Store(data / "index.sqlite3", config.embedding_dim)
+    embedder = Embedder(config)
+    indexer = Indexer(store, embedder, config)
+    search = Search(store, embedder, Ontology(store), None, indexer)
+    results = []
+    for question, domain, start, end in QUESTIONS:
+        for mode in MODES:
+            spec = plan(question, domain, start, end)
+            evidence, paths, warnings, count = search.retrieve(question, spec, mode)
+            verified, unavailable = search.verify(search.supplement(evidence, spec))
+            results.append(
+                {
+                    "plan": spec,
+                    "evidence": verified,
+                    "paths": paths,
+                    "warnings": warnings,
+                    "count": count,
+                    "unavailable": unavailable,
+                }
+            )
+    store.close()
+    return results
+
+
+def rust_search(data):
+    env = {**os.environ, "OBSI_DATA_DIR": str(data)}
+    lines = "".join(
+        json.dumps({"question": q, "domain": d, "start": s, "end": e, "mode": m}) + "\n"
+        for q, d, s, e in QUESTIONS
+        for m in MODES
+    )
+    run = subprocess.run(
+        [RUST, "--retrieve"], env=env, input=lines, check=True, capture_output=True, text=True
+    )
+    return [json.loads(line) for line in run.stdout.splitlines()]
+
+
+def compare_search(data):
+    python, rust = python_search(data), rust_search(data)
+    differences, found = 0, 0
+    asked = [(q, m) for q, *_ in QUESTIONS for m in MODES]
+    for (question, mode), left, right in zip(asked, python, rust, strict=True):
+        found += len(left["evidence"])
+        if left != right:
+            differences += 1
+            print(f"  search {question!r} {mode}")
+            for key in left:
+                if left[key] != right.get(key):
+                    print(f"    {key} python: {str(left[key])[:400]}")
+                    print(f"    {key} rust:   {str(right.get(key))[:400]}")
+    print(f"  search: {len(asked)} questions, {found} evidence rows")
+    return differences
+
+
 def dump(data):
     db = sqlite3.connect(data / "index.sqlite3")
     result = {}
@@ -163,6 +234,7 @@ def compare(vault):
             index(vault, base / name)
             dumps.append(dump(base / name))
         graph_differences = compare_graph(base / "python")
+        graph_differences += compare_search(base / "python")
     differences = 0
     for table in ("notes", "sections", "links"):
         python, rust = dumps[0][table], dumps[1][table]
