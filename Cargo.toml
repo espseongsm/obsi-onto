@@ -1,0 +1,16 @@
+[package]
+name = "obsi-onto"
+version = "0.1.0"
+edition = "2024"
+description = "Local, evidence-first questions for an Obsidian vault"
+publish = false
+
+[dependencies]
+libc = "0.2.191"
+regex = "1.13.2"
+rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
+serde_json = "1.0.154"
+sqlite-vec = "=0.1.6"
+
+[dev-dependencies]
+tempfile = "3.27.0"

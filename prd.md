@@ -1,6 +1,6 @@
 # Obsi Onto — Product Requirements and Technical Specification
 
-Updated: **2026-10-06** · Status: **early development preview**
+Updated: **2026-12-04** · Status: **early development preview**
 
 This document describes the current implementation, configuration, technical boundaries, and validation. The [README](README.md) is the short English guide for installation and everyday use. Historical decisions and completed checks are recorded in the [development log](daily-development-report.md).
 
@@ -378,3 +378,20 @@ Exclude `.env`, keys, personal vaults, databases, session files, and personal sc
 - [Development history](daily-development-report.md)
 
 Keep user-facing instructions and concise features in README. Keep configuration details, API/storage contracts, implementation limits, and validation in this specification. Record dated changes in the development log rather than duplicating chronology in the PRD.
+
+## 14. Rust migration (in progress)
+
+The backend moves from Python to Rust in steps. The browser interface, the `/api/*` contracts, the environment variables and the SQLite schema do not change. The Python implementation stays the reference until the Rust server passes the same checks.
+
+| Step | Scope | Status |
+|---|---|---|
+| 1 | Cargo project, settings, SQLite store (`rusqlite`, FTS5, `sqlite-vec` 0.1.6) | Done |
+| 2 | Markdown and frontmatter parsing, file reads, indexing | Not started |
+| 3 | RDF projection and structural validation | Not started |
+| 4 | Retrieval, rank fusion, source verification | Not started |
+| 5 | HTTP server, local security boundary, static files | Not started |
+| 6 | Question jobs, SSE, model calls, suggestions, retention | Not started |
+| 7 | File watching and local embeddings | Not started |
+| 8 | Benchmark comparison and removal of the Python code | Not started |
+
+Both implementations must open the same database file. Compare performance with `docs/benchmarks/process_baseline.py`, which drives a server process over HTTP; pass the Rust binary with `--server`. Python baselines (median of five runs, 1,000 synthetic notes): without the embedding model, peak memory 145.2 MB, total CPU 8.07 s; with the model, peak memory 832.3 MB, total CPU 44.9 s. See `docs/benchmarks/python-process-baseline*.json`.
