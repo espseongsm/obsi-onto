@@ -8,6 +8,10 @@ pub trait Embedder: Send + Sync {
     fn key(&self) -> String;
     /// One little-endian `f32` vector for each text.
     fn embed(&self, texts: &[String]) -> Result<Vec<Vec<u8>>>;
+    /// Download and check the model, so that `ready` becomes true.
+    fn prepare(&self) -> Result<()> {
+        Ok(())
+    }
 }
 
 /// Text search only: no semantic model is prepared.
@@ -24,5 +28,9 @@ impl Embedder for NoEmbedder {
 
     fn embed(&self, _texts: &[String]) -> Result<Vec<Vec<u8>>> {
         invalid("Prepare the local semantic search model first.")
+    }
+
+    fn prepare(&self) -> Result<()> {
+        invalid("Local semantic search is not available in this version yet.")
     }
 }

@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 use crate::indexer::Indexer;
 
 /// Deterministic test vectors, never used to claim semantic-search quality.
-struct FakeEmbedder;
+pub(crate) struct FakeEmbedder;
 
 impl Embedder for FakeEmbedder {
     fn ready(&self) -> bool {

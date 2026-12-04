@@ -343,3 +343,17 @@
 - 확인(테스트): Rust 45개(새 10개: 도메인·날짜 범위, sqlite-vec 의미 검색, 그래프 맥락, 원문 변경 감지, 계획, FTS 질의, 중첩 트랜잭션). 의미 검색은 결정적 테스트 벡터로만 확인했다. 실제 모델 비교는 7단계에서 한다.
 - 남은 것: 아직 쓰지 않는 함수(`query_vector`, `model_evidence`) 경고가 있다. 6단계에서 쓴다.
 
+
+### Rust 마이그레이션 5·6단계
+
+- `obsi-onto [--port N]`가 이제 서버다. `127.0.0.1`에서 브라우저 화면과 모든 `/api/*` 경로를 제공한다(`tiny_http`, 작업 스레드 32개).
+- 보안 경계는 FastAPI와 같다. Origin·`Sec-Fetch-Site` 검사, 세션 토큰, 본문 64KiB 제한, 신뢰 호스트, 모든 응답의 보안 헤더.
+- 새 모듈: `server.rs`·`server/routes.rs`(HTTP), `service.rs`(색인 작업 순서), `jobs.rs`·`jobs/store.rs`(질문 작업), `generator.rs`·`model_http.rs`(모델 호출), `contracts.rs`(입력·모델 출력 검사), `answers.rs`, `conflicts.rs`, `conversations.rs`, `suggestions.rs`, `retention.rs`, `candidates.rs`, `endpoint.rs`, `folder_picker.rs`.
+- 모델 호출은 `ureq`(rustls)로 한다. gzip·deflate 본문은 바이트 제한을 걸고 푼다. 설정 오류(401·403·404)는 재시작까지 생성을 멈춘다. 일시 오류는 60초 쉰다. 잘못된 응답은 그 답변만 원문 근거로 대신한다.
+- tiny_http는 chunked 본문을 모아서 보낸다. 그래서 진행 스트림(SSE)은 소켓에 직접 쓰고 조각마다 flush한다.
+- 테스트를 옮겼다. 질문 작업 13개(진행·중복 요청, 충돌 질문·답·연기, 원문 변경, 모델 대기 중 색인, 재시작, 초안, 생성 실패, 대화 후속 질문), 서비스 12개(볼트 규칙, 시작 시 색인, 추천 질문, 보존 기간, 관계 후보), HTTP 4개(경계, 정적 파일, 작업 이벤트 재생, 기록·대화 경로). 가짜 OpenAI 호환 서버(`src/testing.rs`)를 쓴다.
+- 브라우저 테스트는 이제 Rust 릴리스 빌드를 띄운다. `tests/browser_server.cjs`가 임시 가상 볼트를 만들고 `OBSI_*` 값을 모두 직접 준다. 그래서 `.env`를 읽지 않고 모델을 부르지 않는다. 100일 지난 답변은 `node:sqlite`로 만든다.
+- 확인: Rust 테스트 113개, 브라우저 테스트 4개, `scripts/parity.py` 차이 0개. HTTP 비교 스크립트(두 서버를 같은 볼트로 띄워 상태·질문·그래프·대화·작업·오류·보존·삭제 비교)도 두 볼트에서 차이 0개다.
+- 기존 테스트 2개를 고쳤다. 충돌 검사 테스트가 후보 5개를 넣었는데 계약은 최대 3개다(Python과 같다). 폴더 선택 테스트 3개는 대화상자 잠금을 같이 써서 병렬 실행 때 실패했다. 차례로 실행하게 했다.
+- rustfmt가 `graph_view.rs`의 클로저 모양을 두 가지로 번갈아 바꿨다. 엣지 생성을 작은 함수로 빼서 고정했다.
+- Python과 다른 점은 `prd.md` 14장에 적었다. 파일 감시와 로컬 임베딩은 7단계다. 그때까지 `"watching": false`이다.

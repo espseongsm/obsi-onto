@@ -15,7 +15,7 @@ fn float(number: f64) -> String {
     format!("{mantissa}e{sign}{digits:0>2}")
 }
 
-fn string(text: &str, output: &mut String) {
+fn string(text: &str, ascii: bool, output: &mut String) {
     output.push('"');
     for character in text.chars() {
         match character {
@@ -27,6 +27,7 @@ fn string(text: &str, output: &mut String) {
             '\u{8}' => output.push_str("\\b"),
             '\u{c}' => output.push_str("\\f"),
             ' '..='~' => output.push(character),
+            _ if !ascii && character >= ' ' => output.push(character),
             _ => {
                 for unit in character.encode_utf16(&mut [0; 2]) {
                     output.push_str(&format!("\\u{unit:04x}"));
@@ -37,7 +38,7 @@ fn string(text: &str, output: &mut String) {
     output.push('"');
 }
 
-fn write(value: &Value, output: &mut String) {
+fn write(value: &Value, ascii: bool, output: &mut String) {
     match value {
         Value::Null => output.push_str("null"),
         Value::Bool(flag) => output.push_str(if *flag { "true" } else { "false" }),
@@ -45,14 +46,14 @@ fn write(value: &Value, output: &mut String) {
             output.push_str(&float(number.as_f64().unwrap_or_default()));
         }
         Value::Number(number) => output.push_str(&number.to_string()),
-        Value::String(text) => string(text, output),
+        Value::String(text) => string(text, ascii, output),
         Value::Array(items) => {
             output.push('[');
             for (index, item) in items.iter().enumerate() {
                 if index > 0 {
                     output.push_str(", ");
                 }
-                write(item, output);
+                write(item, ascii, output);
             }
             output.push(']');
         }
@@ -62,9 +63,9 @@ fn write(value: &Value, output: &mut String) {
                 if index > 0 {
                     output.push_str(", ");
                 }
-                string(key, output);
+                string(key, ascii, output);
                 output.push_str(": ");
-                write(item, output);
+                write(item, ascii, output);
             }
             output.push('}');
         }
@@ -74,7 +75,14 @@ fn write(value: &Value, output: &mut String) {
 /// The same text as Python `json.dumps(value)`: ASCII only, with `, ` and `: ` separators.
 pub fn dumps(value: &Value) -> String {
     let mut output = String::new();
-    write(value, &mut output);
+    write(value, true, &mut output);
+    output
+}
+
+/// Python `json.dumps(value, ensure_ascii=False)`.
+pub fn dumps_unicode(value: &Value) -> String {
+    let mut output = String::new();
+    write(value, false, &mut output);
     output
 }
 
