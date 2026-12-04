@@ -33,7 +33,7 @@ fn regex(pattern: &str) -> Regex {
 static WIKI: LazyLock<Regex> = LazyLock::new(|| regex(r"!?\[\[([^\[\]\n]+)\]\]"));
 static MD_LINK: LazyLock<Regex> =
     LazyLock::new(|| regex(r"!?\[([^\[\]\n]*)\]\(([^\s)]+)(?:[ \t]+([^)\n]*))?\)"));
-static WORDS: LazyLock<Regex> = LazyLock::new(|| regex(r"[\p{L}\p{N}_]+"));
+pub static WORDS: LazyLock<Regex> = LazyLock::new(|| regex(r"[\p{L}\p{N}_]+"));
 static HANGUL: LazyLock<Regex> = LazyLock::new(|| regex(r"\A[가-힣]+\z"));
 static TAG_BEFORE: LazyLock<Regex> = LazyLock::new(|| regex(r"[\p{L}\p{N}_/#]\z"));
 static TAG_NAME: LazyLock<Regex> = LazyLock::new(|| regex(r"\A[\p{L}\p{N}_\-/]+"));
@@ -162,7 +162,7 @@ fn tags_in(text: &str) -> Vec<String> {
 }
 
 /// Lines as Python `str.splitlines()` gives them.
-fn split_lines(text: &str) -> Vec<&str> {
+pub fn split_lines(text: &str) -> Vec<&str> {
     let boundary = |character: char| {
         matches!(
             character,

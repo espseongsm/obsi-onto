@@ -388,7 +388,7 @@ The backend moves from Python to Rust in steps. The browser interface, the `/api
 | 1 | Cargo project, settings, SQLite store (`rusqlite`, FTS5, `sqlite-vec` 0.1.6) | Done |
 | 2 | Markdown and frontmatter parsing, file reads, link resolution, indexing | Done |
 | 3 | RDF projection, structural validation, graph neighbors | Done |
-| 4 | Retrieval, rank fusion, source verification | Not started |
+| 4 | Retrieval, rank fusion, source verification | Done |
 | 5 | HTTP server, local security boundary, static files | Not started |
 | 6 | Question jobs, SSE, model calls, suggestions, retention | Not started |
 | 7 | File watching and local embeddings | Not started |
@@ -396,8 +396,10 @@ The backend moves from Python to Rust in steps. The browser interface, the `/api
 
 Both implementations must open the same database file. Compare performance with `docs/benchmarks/process_baseline.py`, which drives a server process over HTTP; pass the Rust binary with `--server`. Python baselines (median of five runs, 1,000 synthetic notes): without the embedding model, peak memory 145.2 MB, total CPU 8.07 s; with the model, peak memory 832.3 MB, total CPU 44.9 s. See `docs/benchmarks/python-process-baseline*.json`.
 
-Check index parity with `cargo build --release && uv run python scripts/parity.py [vault ...]`. The script indexes each vault with both implementations and compares notes, passages, search tokens and links. The default vaults are `examples/vault` and `tests/parity-vault`, which holds hard cases. The script then adds reviewed and unreviewed candidates to the Python database, and both implementations project its RDF graph: the triples, the check result and the graph neighbors of every active passage must be equal. Until the HTTP server exists, `obsi-onto <vault>` connects a vault, indexes it once, projects and checks the graph and prints the counts; `obsi-onto --graph` prints the graph of the current index without indexing.
+Check index parity with `cargo build --release && uv run python scripts/parity.py [vault ...]`. The script indexes each vault with both implementations and compares notes, passages, search tokens and links. The default vaults are `examples/vault` and `tests/parity-vault`, which holds hard cases. The script then adds reviewed and unreviewed candidates to the Python database, and both implementations project its RDF graph: the triples, the check result and the graph neighbors of every active passage must be equal. Both then answer the same questions in each search mode on that database: the plan, the verified evidence rows in order, the graph paths and the warnings must be equal. Until the HTTP server exists, `obsi-onto <vault>` connects a vault, indexes it once, projects and checks the graph and prints the counts; `obsi-onto --graph` and `obsi-onto --retrieve` print the graph and search results of the current index without indexing.
 
 Known differences from Python in step 2: files are indexed in sorted path order, so passage IDs can differ; week dates such as `2026-W01-1` are not read as recording dates; a Markdown link with an invalid IPv6 address is kept as a link and does not put the note in the error state; error texts for unreadable files and failed model calls differ. YAML follows the YAML 1.1 value rules of PyYAML, but the parser accepts YAML 1.2 syntax.
 
 Step 3 has no SHACL engine. `src/ontology/shapes.rs` checks the four shapes of `ontology/shapes.ttl` directly (counts, classes, datatypes, minimum values); a test keeps its targets and paths equal to that file, so a change to `shapes.ttl` must also change `shapes.rs`. Known differences from Python in step 3: when a check fails, the report text differs from pySHACL; the first line, `Relationship provenance validation failed: `, is the same. The graph views (`/api/graph`, the answer graph) move with the HTTP server in step 5.
+
+Step 4 keeps the Python store's locking: the SQLite connection sits behind a reentrant lock, and a nested transaction is a savepoint. The semantic search route is checked with deterministic test vectors; the comparison with the real model comes with the local embeddings in step 7.

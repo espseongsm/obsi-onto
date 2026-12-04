@@ -40,6 +40,34 @@ fn bump_generation(db: &Connection) -> Result<()> {
     storage::put(db, "generation", json!(generation + 1))
 }
 
+/// The connected vault folder, if one is set.
+pub fn vault_root(store: &Store) -> Result<Option<PathBuf>> {
+    let vault = store.get("vault")?;
+    Ok(vault
+        .as_ref()
+        .and_then(Value::as_str)
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from))
+}
+
+/// Mark notes as pending so that current answers do not use them. No paths means all notes.
+/// This needs only the store, so that file events and source checks can call it at any time.
+pub fn invalidate(store: &Store, paths: Option<&[String]>) -> Result<()> {
+    store.transaction(|db| {
+        match paths {
+            None => {
+                db.execute("UPDATE notes SET state='pending' WHERE state='ready'", [])?;
+            }
+            Some(paths) => {
+                for path in paths {
+                    db.execute("UPDATE notes SET state='pending' WHERE path=?", [path])?;
+                }
+            }
+        }
+        bump_generation(db)
+    })
+}
+
 pub struct Indexer {
     store: Arc<Store>,
     embedder: Arc<dyn Embedder>,
@@ -62,12 +90,7 @@ impl Indexer {
     }
 
     pub fn root(&self) -> Result<Option<PathBuf>> {
-        let vault = self.store.get("vault")?;
-        Ok(vault
-            .as_ref()
-            .and_then(Value::as_str)
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from))
+        vault_root(&self.store)
     }
 
     fn setting_strings(&self, key: &str) -> Result<Vec<String>> {
@@ -86,19 +109,7 @@ impl Indexer {
 
     /// Mark notes as pending so that current answers do not use them. No paths means all notes.
     pub fn invalidate(&self, paths: Option<&[String]>) -> Result<()> {
-        self.store.transaction(|db| {
-            match paths {
-                None => {
-                    db.execute("UPDATE notes SET state='pending' WHERE state='ready'", [])?;
-                }
-                Some(paths) => {
-                    for path in paths {
-                        db.execute("UPDATE notes SET state='pending' WHERE path=?", [path])?;
-                    }
-                }
-            }
-            bump_generation(db)
-        })
+        invalidate(&self.store, paths)
     }
 
     fn count(&mut self, metric: &str, amount: u64) {

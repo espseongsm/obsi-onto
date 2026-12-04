@@ -328,3 +328,18 @@
 - 측정(노트 1,000개, 트리플 40,107개): Python `refresh` 0.60초, 프로세스 최대 126MB(rdflib·pySHACL 포함). Rust 프로세스 전체(DB 열기·변경 없는 대조·투영·검사) 0.04초, 최대 36MB(2단계 바이너리 11MB). 서버 전체 비교는 아니다. `--graph`는 비교용 JSON을 만들어 최대 190MB를 쓴다. 이 값은 앱 동작이 아니다.
 - 남은 것: 그래프 화면 API(`graph_view`, `graph_overview`)는 5단계(HTTP 서버)에서 옮긴다. `main.rs`는 아직 서버가 아니다.
 
+### 의존성 보안 권고 대응
+
+- PR #9의 CI가 pip-audit에서 실패했다. Rust 변경과 관계없는 새 권고였다(certifi, filelock, pillow).
+- certifi 2026.11.20, filelock 4.3.2로 올렸다. fastembed 0.8은 pillow 13을 막아서 fastembed를 0.9.1로, pillow 제약을 `>=13,<14`로 바꿨다.
+- 확인: 저장된 모델로 만든 벡터 값이 바뀌지 않았다. pip-audit 권고 0개, Python 155개, 브라우저 테스트 4개 통과.
+
+### Rust 마이그레이션 4단계
+
+- `app/search.py`의 검색 계획(`plan`), FTS 질의, 범위 필터, 단어·의미·관계 순위 결합(RRF), 같은 노트 맥락 추가, 원문 확인(`verify`)을 `src/search.rs`로 옮겼다.
+- 저장소 잠금을 Python `RLock`처럼 재진입 잠금(`parking_lot::ReentrantMutex`)으로 바꿨다. 중첩 트랜잭션은 SAVEPOINT다. 뒤 단계의 질문 작업이 여러 호출을 한 잠금 안에서 할 수 있다.
+- 동점 순서도 Python과 같게 했다. 점수는 처음 본 순서로 두고 안정 정렬한다.
+- 확인(동등성): `scripts/parity.py`가 같은 DB에서 질문 8개를 세 방식(lexical·semantic·hybrid)으로 물어 계획·검증된 근거 행 전체(열·순서·링크)·그래프 경로·경고를 비교한다. 3개 볼트, 질문 72개, 근거 행 509개에서 차이 0개다.
+- 확인(테스트): Rust 45개(새 10개: 도메인·날짜 범위, sqlite-vec 의미 검색, 그래프 맥락, 원문 변경 감지, 계획, FTS 질의, 중첩 트랜잭션). 의미 검색은 결정적 테스트 벡터로만 확인했다. 실제 모델 비교는 7단계에서 한다.
+- 남은 것: 아직 쓰지 않는 함수(`query_vector`, `model_evidence`) 경고가 있다. 6단계에서 쓴다.
+

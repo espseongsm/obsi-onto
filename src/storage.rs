@@ -3,7 +3,9 @@
 use std::fs::{File, OpenOptions, Permissions, TryLockError};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::Path;
-use std::sync::{LazyLock, Mutex, Once};
+use std::sync::{LazyLock, Once};
+
+use parking_lot::{ReentrantMutex, ReentrantMutexGuard};
 
 use regex::Regex;
 use rusqlite::functions::FunctionFlags;
@@ -127,8 +129,43 @@ pub fn remove_sections(db: &Connection, note_id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Run `work` atomically. At the top level this is one transaction; inside a transaction it is
+/// a savepoint, so that nested work can roll back alone, as in the Python store.
+pub fn atomic<T>(db: &Connection, work: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let nested = !db.is_autocommit();
+    let name = format!(
+        "nested_{}",
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    );
+    db.execute_batch(&if nested {
+        format!("SAVEPOINT {name}")
+    } else {
+        "BEGIN".to_string()
+    })?;
+    let result = work(db).and_then(|value| {
+        db.execute_batch(&if nested {
+            format!("RELEASE {name}")
+        } else {
+            "COMMIT".to_string()
+        })?;
+        Ok(value)
+    });
+    if result.is_err() {
+        let undo = if nested {
+            format!("ROLLBACK TO {name}; RELEASE {name}")
+        } else {
+            "ROLLBACK".to_string()
+        };
+        let _ = db.execute_batch(&undo);
+    }
+    result
+}
+
+/// The connection sits behind a reentrant lock, like the Python `RLock`: one thread can hold it
+/// across several calls and still call the store's own methods.
 pub struct Store {
-    db: Mutex<Connection>,
+    db: ReentrantMutex<Connection>,
     dimensions: usize,
     _instance_lock: File,
 }
@@ -176,7 +213,7 @@ impl Store {
         put(&db, "vector_dimensions", json!(dimensions))?;
         put(&db, "schema_version", json!(2))?;
         Ok(Self {
-            db: Mutex::new(db),
+            db: ReentrantMutex::new(db),
             dimensions,
             _instance_lock: instance_lock,
         })
@@ -184,16 +221,17 @@ impl Store {
 
     /// Run `work` on the one connection. Use this for reads and for single statements.
     pub fn with<T>(&self, work: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
-        work(&self.db.lock().unwrap())
+        work(&self.db.lock())
     }
 
-    /// Run `work` atomically: commit on success, roll back on an error.
+    /// Hold the connection across several calls, so that no other thread writes between them.
+    pub fn lock(&self) -> ReentrantMutexGuard<'_, Connection> {
+        self.db.lock()
+    }
+
+    /// Run `work` atomically: commit on success, roll back on an error. Nested calls use savepoints.
     pub fn transaction<T>(&self, work: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
-        let mut db = self.db.lock().unwrap();
-        let transaction = db.transaction()?;
-        let result = work(&transaction)?;
-        transaction.commit()?;
-        Ok(result)
+        atomic(&self.db.lock(), work)
     }
 
     pub fn rows(&self, sql: &str, params: impl Params) -> Result<Vec<Map<String, Value>>> {
@@ -362,5 +400,25 @@ mod tests {
         assert!(!searchable_body("---\ndate: 2026-09-01\n---\n"));
         assert!(!searchable_body("# 기록\n\n## 업무\n"));
         assert!(searchable_body("## 업무\n프로젝트 진행 검토 기록.\n"));
+    }
+
+    #[test]
+    fn nested_transactions_roll_back_alone_and_the_lock_is_reentrant() {
+        let folder = tempfile::tempdir().unwrap();
+        let store = Store::open(&folder.path().join("index.sqlite3"), 4).unwrap();
+        let _held = store.lock();
+        store
+            .transaction(|db| {
+                put(db, "outer", json!(1))?;
+                let inner = store.transaction(|db| {
+                    put(db, "inner", json!(2))?;
+                    invalid::<()>("stop")
+                });
+                assert!(inner.is_err());
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(store.get("outer").unwrap(), Some(json!(1)));
+        assert_eq!(store.get("inner").unwrap(), None);
     }
 }
