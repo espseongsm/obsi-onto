@@ -30,6 +30,7 @@ const env = {
   OBSI_EMBED_DIM: '384',
   OBSI_EMBED_MODEL: 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2',
   OBSI_EMBED_URL: '',
+  OBSI_EMBED_API_KEY: '',
   OBSI_ALLOW_EXTERNAL_EMBEDDING: '',
   OBSI_LLM_URL: '',
   OBSI_LLM_MODEL: '',

@@ -3,24 +3,13 @@
 //! `tests/test_retention.py`, `tests/test_search.py` and `tests/test_graph.py`.
 
 use std::sync::mpsc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
 
 use crate::dates::stamp;
 use crate::jobs::store;
-use crate::testing::{Answer, Fixture, llm};
-
-fn wait_until(check: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(8);
-    while Instant::now() < deadline {
-        if check() {
-            return;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    panic!("timed out waiting for the service");
-}
+use crate::testing::{Answer, Fixture, llm, wait_until};
 
 fn suggestions(fixture: &Fixture) -> Value {
     fixture

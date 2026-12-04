@@ -1,9 +1,9 @@
 //! A single background queue: debounced changes, idle reconciliation and recovery.
-//! Python reference: `app/service.py`. File watching arrives in step 7; until then the queue
-//! runs on start, on request and on the periodic reconciliation.
+//! Python reference: `app/service.py`. File notifications are in `service/watch.rs`.
 
 #[cfg(test)]
 mod tests;
+mod watch;
 
 use std::collections::{BTreeSet, HashMap};
 use std::os::unix::fs::DirBuilderExt;
@@ -71,6 +71,7 @@ pub struct Service {
     pub retention: Mutex<Retention>,
     last_reconcile: Mutex<Instant>,
     worker: Mutex<Option<JoinHandle<()>>>,
+    watch: Mutex<Option<watch::Watch>>,
 }
 
 fn number(store: &Store, key: &str, default: f64) -> Result<f64> {
@@ -137,6 +138,7 @@ impl Service {
             retention: Mutex::new(Retention::default()),
             last_reconcile: Mutex::new(Instant::now()),
             worker: Mutex::new(None),
+            watch: Mutex::new(None),
         }))
     }
 
@@ -155,6 +157,7 @@ impl Service {
             {
                 self.reset_suggestions()?;
             }
+            self.watch();
             self.request_scan(false, 0.0);
         }
         let service = self.clone();
@@ -166,7 +169,12 @@ impl Service {
     }
 
     /// Connect a vault folder, or change its exclusions and daily-note rule.
-    pub fn register(&self, path: &str, excludes: &[String], daily_pattern: &str) -> Result<()> {
+    pub fn register(
+        self: &Arc<Self>,
+        path: &str,
+        excludes: &[String],
+        daily_pattern: &str,
+    ) -> Result<()> {
         let root = resolve(&expand_user(path));
         if !root.is_dir() {
             return invalid("Enter the path to an existing vault folder.");
@@ -215,6 +223,7 @@ impl Service {
             self.invalidate_jobs()?;
         }
         invalidate(&self.store, None)?;
+        self.watch();
         self.request_scan(false, 0.0);
         Ok(())
     }
@@ -247,6 +256,7 @@ impl Service {
         let mut last_wall = unix_seconds();
         loop {
             self.cleanup_if_due();
+            self.recover_watch();
             let reconcile_seconds = self.tuning.lock().reconcile_seconds;
             let (due, full, prepare) = {
                 let mut queue = self.queue.lock();
@@ -442,7 +452,7 @@ impl Service {
             "generation_model": self.config.generation_model,
             "generation_external": self.config.external_generation,
             "suggestions_external": self.config.external_suggestions,
-            "watching": false,
+            "watching": self.watching(),
             "data_dir": self.config.data_dir.to_string_lossy(),
             "history": self.history()?,
             "storage_usage": self.usage()?,
@@ -455,6 +465,7 @@ impl Service {
     pub fn clear(&self) -> Result<()> {
         let _operation = self.operation.lock();
         self.invalidate_jobs()?;
+        self.unwatch();
         {
             let mut queue = self.queue.lock();
             queue.pending.clear();
@@ -475,6 +486,7 @@ impl Service {
     }
 
     pub fn close(&self) {
+        self.unwatch();
         self.queue.lock().stopping = true;
         self.wake.notify_all();
         if let Some(handle) = self.worker.lock().take() {

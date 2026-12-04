@@ -110,7 +110,8 @@ fn open_browser(url: &str) {
 
 fn serve(port: u16) -> Result<()> {
     let config = Config::from_env()?;
-    let service = Service::new(config, Arc::new(NoEmbedder))?;
+    let embedder = embedding::create(&config)?;
+    let service = Service::new(config, embedder)?;
     let (server, app) = server::bind(service.clone(), port, PathBuf::from(ROOT))?;
     service.start()?;
     let url = format!("http://127.0.0.1:{port}/");
