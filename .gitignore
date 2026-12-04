@@ -18,3 +18,4 @@ __pycache__/
 *.ses
 docs/*-preview.png
 .DS_Store
+target/

@@ -288,3 +288,43 @@
 - 확인(테스트): Python 테스트가 136개에서 155개가 됐다. 영어 해석 테스트 6개 중 5개는 수정 전 코드에서 실패했다. 장애 처리는 "어떤 오류든 생성을 끈다"를 검사하던 기존 6개를 새 테스트 14개로 바꿨다. 이 중 8개와, 새 요구사항에 맞게 고친 기존 큰 응답 테스트 1개가 수정 전 코드에서 실패했다. 나머지는 이전에도 맞던 동작(오탐 없음, 설정 오류 시 중지)을 지킨다. 스트리밍 테스트 5개(전송 3·초안 해석 1·작업 흐름 1)를 더했다.
 - 확인(검사): Ruff 검사·서식 통과, Python 155개·JavaScript 28개 통과, 브라우저 보안 테스트 4개 통과(로컬에 Playwright 브라우저가 없어 설치된 Chrome으로 실행). 의존성은 바꾸지 않아 감사 검사는 다시 실행하지 않았다. 기존 RDFLib 폐기 예정 경고는 남는다.
 - 병합: `feat/english-plan-llm-resilience-streaming`을 푸시하고 [PR #8](https://github.com/espseongsm/obsi-onto/pull/8)을 열어 `main`에 병합했다. GitHub Actions의 `tests-and-dependencies`(Playwright 브라우저 테스트·의존성 감사 포함)와 `secrets` 검사가 통과했다. 활성 `gh` 계정이 읽기 전용인 `sm-seong_ktopen`이라 첫 푸시가 403으로 실패했고, 저장소 소유 계정 `espseongsm`으로 전환해 해결했다.
+
+## 2026-12-04
+
+- Rust 마이그레이션 전 기준값을 남겼다. 앱 코드는 바꾸지 않았다.
+- `docs/benchmarks/process_baseline.py`를 추가했다. 서버를 별도 프로세스로 띄우고 HTTP로만 측정한다. 그래서 `--server` 옵션으로 Rust 서버도 같은 스크립트로 잰다. 가상 노트, LLM 없음, 임시 데이터 폴더를 쓴다. 사용자 `.env`의 LLM 값은 빈 값으로 덮는다.
+- 측정 항목: 시작 시간, 대기 메모리(RSS), 색인 시간·CPU, 질문·그래프·상태 응답 시간, 최대 메모리, 전체 CPU·전체 시간. 새 프로세스 5회의 중앙값을 쓴다.
+- 결과는 `docs/benchmarks/python-process-baseline.json`에 있다. 노트 1,000개: 시작 476ms, 대기 76.5MB, 최대 145.2MB, 색인 2.03초, 질문(원문 발췌) 중앙값 54ms, 전체 CPU 8.07초, 전체 11.28초.
+- 한계: 로컬 임베딩 모델을 준비하지 않은 상태로 쟀다. 의미 검색과 ONNX 메모리는 포함하지 않는다. 가상 노트는 짧고 모양이 같다. 측정 직전에 만든 파일의 알림이 색인을 다시 일으켜 값이 흔들렸고, 서버 시작 전 5초 대기로 없앴다.
+- 임베딩 모델을 넣은 기준값도 남겼다: `docs/benchmarks/python-process-baseline-embedding.json`. 노트 1,000개: 최대 832.3MB, 색인 16.78초(CPU 33.51초), 의미·결합 질문 중앙값 95ms, 전체 CPU 44.9초, 전체 31.53초. 모델을 쓰면 메모리의 대부분이 ONNX이다.
+- 모델은 `~/Library/Caches/obsi-onto-benchmark`에 받았다. 사내망의 TLS 검사 때문에 Python 기본 인증서로는 받지 못했다. 검증을 끄지 않고, macOS 키체인의 인증서를 PEM으로 내보내 `SSL_CERT_FILE`로 지정했다.
+- 스크립트 수정: `--data-dir`를 쓸 때 가상 볼트가 데이터 폴더 옆에 생기던 문제를 고쳤다. 모델이 준비되면 `semantic` 질문도 잰다.
+
+### Rust 마이그레이션 1단계
+
+- 저장소 루트에 Cargo 프로젝트를 만들었다. Python 코드는 그대로 두고 나란히 둔다. 단계마다 Python 결과와 맞춘다.
+- `src/config.rs`: 환경 변수 설정과 색인 폴더 검사. `src/storage.rs`: 단일 인스턴스 잠금, 0600 권한, 같은 SQLite 구조, FTS5, `sqlite-vec` 0.1.6(Python과 같은 버전), `searchable_body` 함수, 설정 읽기·쓰기, 트랜잭션, 삭제·압축. `src/error.rs`: 사용자에게 보여도 되는 `Invalid` 오류와 내부 오류.
+- 차이 1개: Python은 재진입 잠금과 SAVEPOINT로 중첩 트랜잭션을 쓴다. Rust는 트랜잭션 안에서 연결을 인자로 넘긴다. 중첩이 없어 SAVEPOINT가 필요 없다.
+- 확인: Rust 테스트 6개 통과. Python이 만든 DB(노트 1,000·문단 4,000·벡터 4,000)를 Rust가 열어 같은 수를 읽었다. 그 뒤 Python이 다시 열어 같은 수를 읽었다. Rust가 만든 빈 DB를 Python `Store`가 열고 설정을 썼다.
+- 남은 것: `main.rs`는 아직 서버가 아니다. 색인 수만 출력한다. 아직 쓰지 않는 함수 때문에 빌드 경고(dead code)가 있다. CI에는 `cargo test`를 넣지 않았다.
+
+### Rust 마이그레이션 2단계
+
+- 1단계까지를 커밋한 뒤 파싱과 색인을 옮겼다. 새 모듈: `markdown.rs`(문단·태그·링크·검색 토큰), `frontmatter.rs`(제한된 YAML), `files.rs`(열거·안전한 읽기), `links.rs`(링크 해석), `indexer.rs`와 `indexer/vectors.rs`(증분 색인·벡터 재사용), `dates.rs`, `pyjson.rs`, `embedding.rs`(임베딩 경계).
+- 같은 DB 값을 쓰려고 Python의 형식을 그대로 따랐다. JSON은 `json.dumps`와 같은 글자(ASCII 이스케이프, `, `·`: ` 구분)로 쓴다. YAML 값은 PyYAML의 YAML 1.1 규칙(yes/no, 8진수, `1:30`=90, 날짜·시각)으로 읽는다. 단어 글자는 Python `\w`와 같게 글자·숫자·`_`로 정했다. 파일 서명(`dev:ino:size:mtime_ns`)도 같아서 기존 DB를 다시 색인하지 않는다.
+- 확인(동등성): `scripts/parity.py`가 같은 볼트를 두 구현으로 색인하고 노트·문단·검색 토큰·링크를 경로와 줄 기준으로 비교한다. 샘플 볼트(노트 5), 어려운 경우를 모은 `tests/parity-vault`(노트 16: 잘못된 YAML, 동명 노트, 블록·제목 링크, 코드 울타리, CRLF·BOM, 긴 문단), 가상 노트 1,000개에서 차이 0개다. 첫 실행에서 차이 1개(`2026-9-5`를 날짜로 읽음)를 찾아 고쳤다.
+- 확인(테스트): Rust 테스트 27개 통과. `tests/test_indexing.py`의 동작 8개(변경 없는 대조, 저장 반복, 같은 크기·시각, 이름 변경, 임베딩 중 변경, iCloud 자리표시·잘못된 YAML, 모델 변경, 검토 보존)를 옮겼다. Python 155개, Ruff 통과.
+- 측정(노트 1,000개 첫 색인, 임베딩 없음, 색인기만): Python 1.14초·CPU 0.84초·최대 66MB, Rust 0.76초·CPU 0.50초·최대 27MB. 변경 없는 대조: Python 23ms, Rust 5ms. 서버 전체 비교는 아니다. Rust 시간의 대부분은 노트마다 하는 SQLite 커밋(시스템 시간 0.32초)이다.
+- 메모리 문제 1개를 고쳤다. 링크 정규식의 횟수 제한(`{1,2048}`)이 메모리 약 28MB를 썼다. 제한 없는 패턴으로 찾고 길이를 따로 검사하게 바꿨다. 노트 5개 기준 최대 36MB에서 8MB가 됐다.
+- Python과 다른 점은 `prd.md` 14장에 적었다. 임베딩 모델은 아직 없다(7단계). 벡터 경로는 가짜 임베더 테스트로만 확인했다.
+
+### Rust 마이그레이션 3단계
+
+- `app/ontology.py`의 RDF 투영, 구조 검증, 그래프 이웃 찾기(`neighbors`)를 옮겼다. 새 모듈: `ontology.rs`(투영·갱신·이웃), `ontology/graph.rs`(트리플 저장소, 주어·목적어 색인), `ontology/shapes.rs`(검사).
+- SHACL 라이브러리를 쓰지 않았다. `shapes.ttl`의 규칙 4개(개수, 클래스, 자료형, 최솟값)를 Rust 표로 직접 검사한다. 테스트가 표의 대상·경로를 `shapes.ttl`과 비교한다. 클래스 목록도 `schema.ttl`과 비교한다.
+- 위반 사례 6개를 Rust와 pySHACL로 각각 실행했다. 두 결과가 같았다. 검사에 실패하면 이전 그래프를 유지한다(Python과 같다). 실패 보고서 글은 pySHACL과 다르고, 첫 줄은 같다.
+- 확인(동등성): `scripts/parity.py`가 Python DB에 리뷰 후보 6개(승인 4, 보류 1, 거절 1)를 넣는다. 그 뒤 두 구현의 트리플 전체·검사 결과·모든 문단의 이웃을 비교한다. 샘플 볼트(트리플 436), `tests/parity-vault`(458), 가상 노트 1,000개(40,107, 이웃 55,004)에서 차이 0개다. 일부러 바꾼 결과는 차이로 잡았다.
+- 확인(테스트): Rust 테스트 35개(새 8개), Python 155개, Ruff 통과. clippy 경고는 기존 4개뿐이다.
+- 측정(노트 1,000개, 트리플 40,107개): Python `refresh` 0.60초, 프로세스 최대 126MB(rdflib·pySHACL 포함). Rust 프로세스 전체(DB 열기·변경 없는 대조·투영·검사) 0.04초, 최대 36MB(2단계 바이너리 11MB). 서버 전체 비교는 아니다. `--graph`는 비교용 JSON을 만들어 최대 190MB를 쓴다. 이 값은 앱 동작이 아니다.
+- 남은 것: 그래프 화면 API(`graph_view`, `graph_overview`)는 5단계(HTTP 서버)에서 옮긴다. `main.rs`는 아직 서버가 아니다.
+
