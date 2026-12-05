@@ -411,6 +411,7 @@ Known differences from Python in steps 5 and 6:
 - A 422 reply lists `type`, `loc` and `msg` for each failed field; it does not send `input` or `ctx`.
 - A model reply must start within 60 seconds, as in Python, but the whole body can take up to 300 seconds.
 - The progress stream (`/api/query-jobs/{id}/events`) closes the connection after each stream; the interface polls and does not use it.
+- Every reply closes its connection (`Connection: close`). The task pool of `tiny_http` 0.12 loses a wake-up when several connections arrive together, and a connection can then wait for a thread until another kept-alive connection closes. The first page load after a start opens several connections at once and sometimes waited more than 30 seconds (the browser test failed in CI on PR #11 and PR #13). With 12 parallel kept-alive connections to a new server, 2 to 4 waited in 2 of 3 runs before the change; after it, none of 240 connections waited. A server test checks the header with 16 parallel connections.
 
 Step 7 adds file watching and local embeddings:
 

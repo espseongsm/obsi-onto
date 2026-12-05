@@ -393,3 +393,11 @@
 - 실행 안내를 바꿨다: README, `web/index.html`의 실행 명령, `.claude/launch.json`, `.env.example`. `process_baseline.py`는 표준 라이브러리만 써서 남기고 기본 서버를 Rust 바이너리로 바꿨다.
 - Python 버전을 설명하는 문서(`docs/architecture.md`, `docs/refactor-implementation.md`, `docs/refactoring-review.md`, `docs/evaluation.md`)에 과거 기록이라는 안내를 넣었다. Rust 주석의 "Python reference"는 커밋 `a81c99b`의 파일을 가리킨다고 PRD에 적었다.
 - 확인: Rust 121개 통과, 실제 모델 테스트 2개(벡터 비교, 검색 평가) 통과, JavaScript 28개, 브라우저 4개, `npm audit` 0개, `cargo fmt --check`, `git diff --check` 통과.
+
+### 브라우저 테스트 시간 초과 수정
+
+- PR #13 CI에서 브라우저 테스트가 다시 실패했다. PR #11과 같은 증상이다: 서버 시작 후 첫 `page.goto('/')`가 30초 안에 응답을 받지 못했다. 두 번째 발생이라 일시적 지연으로 보지 않고 원인을 찾았다.
+- 원인: `tiny_http` 0.12의 작업 풀은 연결이 동시에 여러 개 오면 깨우기 신호를 잃는다. 대기 스레드 수를 한 번만 센 상태로 작업 여러 개를 큐에 넣는다. 그러면 남은 연결은 다른 keep-alive 연결이 닫힐 때까지 스레드를 받지 못한다. 첫 페이지 로드는 연결 약 6개를 한 번에 연다.
+- 재현: 새 서버에 keep-alive 연결 12개를 동시에 열었다. 수정 전에는 3번 중 2번에서 2–4개가 5초 안에 응답을 받지 못했다.
+- 수정: 모든 응답을 직접 쓰고 `Connection: close`를 붙인다(`tiny_http`는 `Response`의 `Connection` 헤더를 지운다). 브라우저는 응답 후 연결을 닫으므로 스레드가 바로 비워진다. 수정 후 24개 동시 연결 10회(240개)에서 대기 0개, 브라우저 테스트 5회 연속 통과.
+- 회귀 테스트: 16개 동시 연결의 모든 응답이 200이고 `Connection: close`를 갖는지 확인한다. 수정 전 코드에서는 실패한다. Rust 122개 통과.
