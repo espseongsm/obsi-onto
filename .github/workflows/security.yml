@@ -19,21 +19,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
-        with:
-          python-version: '3.12'
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-      - run: uv sync --locked
       - run: npm ci --ignore-scripts
-      - run: uv run ruff check . && uv run ruff format --check .
-      - run: uv run pytest -q
       - run: npm run test:graph
-      - name: Audit locked Python dependencies
+      - name: Audit locked Rust dependencies
         run: |
-          uv export --frozen --no-emit-project --format requirements-txt --output-file /tmp/requirements-audit.txt > /dev/null
-          uvx pip-audit==2.10.1 -r /tmp/requirements-audit.txt --no-deps --disable-pip --progress-spinner off
+          cargo install cargo-audit --version 0.22.1 --locked
+          cargo audit
       - name: Audit locked JavaScript dependencies
         run: npm audit
 
@@ -44,9 +38,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
-        with:
-          python-version: '3.12'
       - run: rustup update stable && rustup default stable && rustup component add rustfmt
       - run: cargo fmt --check
       - run: cargo build --release --locked
@@ -58,9 +49,6 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
       - name: Browser tests against the Rust release build
         run: npm run test:browser
-      - run: uv sync --locked
-      - name: Compare the Rust and Python indexes, graphs and search results
-        run: uv run python scripts/parity.py
 
   secrets:
     runs-on: ubuntu-latest

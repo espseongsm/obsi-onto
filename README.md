@@ -25,13 +25,13 @@ The demo uses fictional notes and evidence search without an LLM.
 
 ## Get started
 
-You need Git, [uv](https://docs.astral.sh/uv/), and Python 3.12–3.13. The commands below install Python 3.12 through uv. The first dependency or local search-model download needs internet access.
+You need Git and a current stable [Rust](https://www.rust-lang.org/tools/install) toolchain (`rustup`). The first build downloads the dependencies and ONNX Runtime and takes a few minutes. The build and the local search-model download need internet access.
 
 ```sh
 git clone https://github.com/espseongsm/obsi-onto.git
 cd obsi-onto
-uv sync --locked --python 3.12
-uv run main.py
+cargo build --release --locked
+target/release/obsi-onto
 ```
 
 The app opens in your browser at [http://127.0.0.1:8765](http://127.0.0.1:8765). Keep the terminal running while using it. Open this address instead of opening `web/index.html` directly. Press `Ctrl+C` in the terminal to stop the app.
@@ -108,7 +108,7 @@ An LLM enables generated summaries, comparisons, and relationship suggestions. I
    OBSI_ALLOW_EXTERNAL_SUGGESTIONS=0
    ```
 
-3. Use your provider's OpenAI-compatible API base URL and an available model ID. Leave `/chat/completions` off the base URL. Restart with `uv run main.py`, then check the model status in **Vault settings**.
+3. Use your provider's OpenAI-compatible API base URL and an available model ID. Leave `/chat/completions` off the base URL. Restart with `target/release/obsi-onto`, then check the model status in **Vault settings**.
 
 External generation sends your question, selected evidence, clarification, and recent conversation context to that provider. Automatic external question suggestions require the separate `OBSI_ALLOW_EXTERNAL_SUGGESTIONS=1` setting. Keep your key in `.env`; never commit it.
 
@@ -124,8 +124,8 @@ Only one vault can be connected at a time. To switch from sample notes or anothe
 
 | Issue | Try this |
 |---|---|
-| The page does not open | Keep `uv run main.py` running and visit the local address above. |
-| The port is already in use | Stop the previous server, or run `uv run main.py --port 8766`. |
+| The page does not open | Keep `target/release/obsi-onto` running and visit the local address above. |
+| The port is already in use | Stop the previous server, or run `target/release/obsi-onto --port 8766`. |
 | Search finds no evidence | Use names in your notes and broaden the scope or date range. |
 | Changes are missing | Open **Notes & index → Refresh now**; use **Deep scan** if needed. |
 | The LLM is unavailable | Check the key, API base URL, model ID, and transmission setting, then restart. |

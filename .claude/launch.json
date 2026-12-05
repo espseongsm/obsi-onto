@@ -4,7 +4,7 @@
     {
       "name": "obsi-onto",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["BROWSER=true", "uv", "run", "main.py"],
+      "runtimeArgs": ["BROWSER=true", "cargo", "run", "--release", "--locked"],
       "port": 8765
     }
   ]

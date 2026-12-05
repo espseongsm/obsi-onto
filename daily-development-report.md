@@ -376,3 +376,28 @@
 - 확인(테스트): Rust 121개(새 8개: 임베더 선택, 외부 어댑터, 지문 갱신, 런타임 이름, 감시 4개) 통과, 5번 반복해도 통과. 실제 모델 테스트 1개는 모델이 필요해 요청할 때만 실행한다. 브라우저 4개, `scripts/parity.py` 차이 0개, Python 155개 통과.
 - 공용 테스트 도구 `wait_until`을 `src/testing.rs`로 옮겨 두 테스트 파일이 같이 쓴다.
 - 릴리스 바이너리는 약 38MB다. ONNX Runtime이 들어 있기 때문이다.
+
+### Rust 마이그레이션 8단계
+
+- PR #12(7단계)를 병합했다. CI 3개가 모두 통과했다.
+- 성능 비교: `docs/benchmarks/process_baseline.py`로 Rust 서버를 5번씩 측정했다(가상 노트 1,000개, 중앙값, 같은 Mac). 결과는 `docs/benchmarks/rust-process*.json`에 있다.
+  - 모델 없음: 최대 메모리 145.2→78.1MB, 전체 CPU 8.07→3.44초, 색인 2.03→0.75초, 시작 476→30ms, 하이브리드 질문 54.5→33.0ms.
+  - 모델 있음: 전체 CPU 44.9→35.5초, 하이브리드 질문 95.4→49.1ms, 색인 시간은 모델이 정해서 같다(16.8→16.6초). 최대 메모리는 832.3→1,094.0MB로 늘었다.
+- 메모리 증가 원인을 찾았다. 노트 1개 색인 후 `vmmap`에서 실제 사용 메모리는 비슷하다(Rust 514MB, Python 537MB). 차이는 ONNX Runtime이 모델을 읽은 뒤 해제한 큰 블록을 macOS 할당기가 보관하는 것이다(`Malloc Large (empty)` Rust 365MB, Python 35MB).
+  - `malloc_zone_pressure_relief`는 0바이트를 반환했다. 메모리 패턴, CPU arena, prepacking, 장치 할당 initializer 설정도 효과가 없었다.
+  - 문서에 없는 `MallocLargeCache=0`을 주면 색인 후 710–735MB, 최대 831MB이고 CPU는 같다. 문서에 없는 설정이라 앱에 넣지 않고 PRD에 기록만 했다. Linux는 측정하지 않았다.
+- 검색 평가를 Rust 테스트로 옮겼다(`src/search/evaluation.rs`, 요청할 때만 실행). 지표와 질문별 순위 60개가 Python 결과와 같다. 하이브리드 검색은 질문당 32ms→3.2ms다. `docs/evaluation.json`을 Rust 결과로 바꿨다.
+- Python 코드를 삭제했다: `app/`, `main.py`, Python 테스트, `scripts/parity.py`, `scripts/evaluate.py`, `docs/benchmarks/refactor_baseline.py`, `tests/parity-vault`, `pyproject.toml`, `uv.lock`.
+- Rust 정리: 비교 스크립트용 명령(`obsi-onto <vault>`, `--graph`, `--retrieve`)과 `src/parity.rs`를 지웠다. 테스트만 쓰는 `NoEmbedder`, `QueryVector::Compute`, `Graph::len`·`triples`는 테스트 빌드에만 둔다.
+- CI: Python 검사와 비교 단계를 지웠다. Python 의존성 감사 대신 `cargo audit`(0.22.1)을 넣었다. 로컬 결과는 취약점 0개, 유지보수 중단 경고 2개(`chrono`, `tokenizers`가 쓰는 `paste`)다.
+- 실행 안내를 바꿨다: README, `web/index.html`의 실행 명령, `.claude/launch.json`, `.env.example`. `process_baseline.py`는 표준 라이브러리만 써서 남기고 기본 서버를 Rust 바이너리로 바꿨다.
+- Python 버전을 설명하는 문서(`docs/architecture.md`, `docs/refactor-implementation.md`, `docs/refactoring-review.md`, `docs/evaluation.md`)에 과거 기록이라는 안내를 넣었다. Rust 주석의 "Python reference"는 커밋 `a81c99b`의 파일을 가리킨다고 PRD에 적었다.
+- 확인: Rust 121개 통과, 실제 모델 테스트 2개(벡터 비교, 검색 평가) 통과, JavaScript 28개, 브라우저 4개, `npm audit` 0개, `cargo fmt --check`, `git diff --check` 통과.
+
+### 브라우저 테스트 시간 초과 수정
+
+- PR #13 CI에서 브라우저 테스트가 다시 실패했다. PR #11과 같은 증상이다: 서버 시작 후 첫 `page.goto('/')`가 30초 안에 응답을 받지 못했다. 두 번째 발생이라 일시적 지연으로 보지 않고 원인을 찾았다.
+- 원인: `tiny_http` 0.12의 작업 풀은 연결이 동시에 여러 개 오면 깨우기 신호를 잃는다. 대기 스레드 수를 한 번만 센 상태로 작업 여러 개를 큐에 넣는다. 그러면 남은 연결은 다른 keep-alive 연결이 닫힐 때까지 스레드를 받지 못한다. 첫 페이지 로드는 연결 약 6개를 한 번에 연다.
+- 재현: 새 서버에 keep-alive 연결 12개를 동시에 열었다. 수정 전에는 3번 중 2번에서 2–4개가 5초 안에 응답을 받지 못했다.
+- 수정: 모든 응답을 직접 쓰고 `Connection: close`를 붙인다(`tiny_http`는 `Response`의 `Connection` 헤더를 지운다). 브라우저는 응답 후 연결을 닫으므로 스레드가 바로 비워진다. 수정 후 24개 동시 연결 10회(240개)에서 대기 0개, 브라우저 테스트 5회 연속 통과.
+- 회귀 테스트: 16개 동시 연결의 모든 응답이 200이고 `Connection: close`를 갖는지 확인한다. 수정 전 코드에서는 실패한다. Rust 122개 통과.

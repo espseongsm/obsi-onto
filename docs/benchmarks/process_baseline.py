@@ -1,11 +1,14 @@
 """Black-box server benchmark: memory, CPU time and wall time over HTTP.
 
-The server is a separate process, so the same script measures any implementation:
+The server is a separate process, so the same script measures any build. It needs only the
+Python standard library:
 
-    uv run python docs/benchmarks/process_baseline.py out.json
-    uv run python docs/benchmarks/process_baseline.py out.json --server "target/release/obsi-onto"
+    cargo build --release --locked
+    python3 docs/benchmarks/process_baseline.py out.json
+    python3 docs/benchmarks/process_baseline.py out.json --data-dir <app data folder>
 
 Synthetic notes, no LLM, no network. The embedding model is used only if --data-dir has one.
+The Python results in this folder were measured with the Python server before step 8 removed it.
 """
 
 import argparse
@@ -165,7 +168,7 @@ def median(runs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--server", default=f"{shlex.quote(sys.executable)} main.py")
+    parser.add_argument("--server", default="target/release/obsi-onto")
     parser.add_argument("--notes", type=int, nargs="+", default=[100, 1000])
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--data-dir", type=Path, help="Reuse a folder that has models/ prepared.")
@@ -173,8 +176,7 @@ def main():
     command = [*shlex.split(args.server), "--port", str(PORT)]
     payload = {
         "date": time.strftime("%Y-%m-%d"),
-        "server": args.server.replace(sys.executable, "python"),
-        "runtime": platform.python_version() if "main.py" in args.server else None,
+        "server": args.server,
         "machine": f"{platform.platform()} · {os.cpu_count()} cores",
         "method": (
             "Separate server process driven over HTTP; synthetic notes; no LLM. "

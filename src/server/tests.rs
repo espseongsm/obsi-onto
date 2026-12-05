@@ -5,6 +5,7 @@
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
@@ -200,6 +201,47 @@ fn static_files_stay_inside_the_web_folder_and_unknown_routes_fail() {
     }
     assert_eq!(client.get("/api/missing", &[]).status, 404);
     assert_eq!(client.get("/api/ask", &[]).status, 405);
+}
+
+/// A browser opens several connections at once and keeps them open. tiny_http can leave one of
+/// them without a thread while the others stay open, so every reply closes its connection.
+#[test]
+fn every_reply_closes_its_connection_so_parallel_connections_are_answered() {
+    let fixture = Fixture::new();
+    let client = Client::start(&fixture);
+    let barrier = std::sync::Barrier::new(16);
+    let heads: Vec<String> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..16)
+            .map(|_| {
+                scope.spawn(|| {
+                    barrier.wait();
+                    let mut socket = TcpStream::connect(("127.0.0.1", client.port)).unwrap();
+                    socket
+                        .set_read_timeout(Some(Duration::from_secs(5)))
+                        .unwrap();
+                    let host = format!("Host: 127.0.0.1:{}", client.port);
+                    let request = format!("GET /static/style.css HTTP/1.1\r\n{host}\r\n\r\n");
+                    socket.write_all(request.as_bytes()).unwrap();
+                    let (mut head, mut chunk) = (Vec::new(), [0u8; 1024]);
+                    while !head.windows(4).any(|end| end == b"\r\n\r\n") {
+                        match socket.read(&mut chunk) {
+                            Ok(read) if read > 0 => head.extend_from_slice(&chunk[..read]),
+                            _ => break,
+                        }
+                    }
+                    String::from_utf8_lossy(&head).to_lowercase()
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .map(|worker| worker.join().unwrap())
+            .collect()
+    });
+    for head in heads {
+        assert!(head.starts_with("http/1.1 200 ok"), "{head}");
+        assert!(head.contains("\r\nconnection: close\r\n"), "{head}");
+    }
 }
 
 #[test]

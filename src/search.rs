@@ -2,6 +2,8 @@
 //! Python reference: `app/search.py`.
 
 #[cfg(test)]
+mod evaluation;
+#[cfg(test)]
 pub(crate) mod tests;
 
 use std::collections::{HashMap, HashSet};
@@ -182,7 +184,8 @@ pub fn fts_query(question: &str) -> String {
 
 /// How a retrieval gets its question vector.
 pub enum QueryVector {
-    /// Embed the question now.
+    /// Embed the question now; tests use it.
+    #[cfg(test)]
     Compute,
     /// Use a vector made earlier; `None` means that no vector could be made.
     Given(Option<Vec<u8>>),
@@ -400,6 +403,7 @@ impl Search {
         if mode != "lexical" && self.embedder.ready() && !allowed.is_empty() {
             let semantic = || -> Result<Vec<i64>> {
                 let vector = match query_vector {
+                    #[cfg(test)]
                     QueryVector::Compute => self
                         .embedder
                         .embed(&[question.to_string()])?

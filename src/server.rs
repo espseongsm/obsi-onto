@@ -13,7 +13,7 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use tiny_http::{Header, Request, Response, Server, StatusCode};
+use tiny_http::{Header, Request, Server, StatusCode};
 
 use crate::error::{Error, Result};
 use crate::jobs::store::terminal;
@@ -204,19 +204,24 @@ fn security_headers() -> Vec<Header> {
     .collect()
 }
 
+/// Write the whole reply and close the connection after it. tiny_http 0.12 can give a new
+/// connection no thread while other connections stay open (its task pool loses a wake-up when
+/// connections arrive together), and it removes a `Connection` header from a `Response`. With
+/// one request per connection, every thread is free again as soon as the client has the reply.
 fn respond(request: Request, status: u16, kind: &str, body: Vec<u8>, head_only: bool) {
-    let mut headers = security_headers();
-    headers.extend(Header::from_bytes("Content-Type", kind));
-    let length = body.len();
-    let body = if head_only { Vec::new() } else { body };
-    let response = Response::new(
-        StatusCode(status),
-        headers,
-        std::io::Cursor::new(body),
-        Some(length),
-        None,
+    let reason = StatusCode(status).default_reason_phrase();
+    let mut head = format!(
+        "HTTP/1.1 {status} {reason}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n",
+        body.len()
     );
-    let _ = request.respond(response);
+    for header in security_headers() {
+        head += &format!("{}: {}\r\n", header.field, header.value);
+    }
+    let mut socket = request.into_writer();
+    let _ = socket
+        .write_all(format!("{head}\r\n").as_bytes())
+        .and_then(|()| socket.write_all(if head_only { &[] } else { &body }))
+        .and_then(|()| socket.flush());
 }
 
 fn send(app: &App, request: Request, reply: Reply, head_only: bool) {

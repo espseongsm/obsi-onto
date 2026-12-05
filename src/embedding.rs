@@ -64,9 +64,11 @@ fn checked(vectors: Vec<Vec<f32>>, count: usize, dim: usize) -> Result<Vec<Vec<u
         .collect())
 }
 
-/// Text search only: no semantic model is prepared. Used by the parity commands.
+/// Text search only: no semantic model is prepared. Used by tests.
+#[cfg(test)]
 pub struct NoEmbedder;
 
+#[cfg(test)]
 impl Embedder for NoEmbedder {
     fn ready(&self) -> bool {
         false

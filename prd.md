@@ -30,16 +30,16 @@ Out of scope: autonomous note editing, external browsing, trading, exhaustive co
 
 | Layer | Implementation |
 |---|---|
-| Runtime and entry point | Python 3.12–3.13; `uv`; short `main.py` entry point |
-| Local HTTP server | FastAPI and Uvicorn, bound to `127.0.0.1` |
+| Runtime and entry point | Rust (edition 2024); one `obsi-onto` binary; short `src/main.rs` entry point |
+| Local HTTP server | `tiny_http`, bound to `127.0.0.1` |
 | Storage and text search | SQLite, FTS5, persistent conversations and answer snapshots |
-| Semantic search | `sqlite-vec==0.1.6`; local FastEmbed ONNX by default |
-| Relationships | RDFLib projection and pySHACL structural validation |
-| File notifications | watchdog/FSEvents plus periodic metadata reconciliation |
+| Semantic search | `sqlite-vec` 0.1.6; by default the fastembed ONNX model files, run locally with ONNX Runtime |
+| Relationships | In-process RDF projection; direct checks of the shapes in `ontology/shapes.ttl` |
+| File notifications | `notify` (FSEvents on macOS, inotify on Linux) plus periodic metadata reconciliation |
 | Optional generation | OpenAI-compatible `/chat/completions` JSON API |
 | Browser interface | Local HTML/CSS/JavaScript; bundled Three.js and OrbitControls |
 
-Python dependencies are locked in `uv.lock`; graph-build dependencies are locked in `package-lock.json`. Node.js is needed for graph development and tests, not normal app use.
+Rust dependencies are locked in `Cargo.lock`; graph-build dependencies are locked in `package-lock.json`. Node.js is needed for graph development and tests, not normal app use.
 
 ```mermaid
 flowchart LR
@@ -47,7 +47,7 @@ flowchart LR
   PARSE --> DB[(SQLite published revisions)]
   DB --> TEXT[FTS5 text search]
   DB --> VECTOR[Local embeddings and sqlite-vec]
-  DB --> RDF[RDFLib relationships and SHACL]
+  DB --> RDF[RDF relationships and shape checks]
   QUESTION[Question and filters] --> SEARCH[Scoped retrieval and rank fusion]
   TEXT --> SEARCH
   VECTOR --> SEARCH
@@ -61,7 +61,7 @@ flowchart LR
   SAVE --> UI[Chat, source tiles and 3D evidence]
 ```
 
-The workflow is implemented in Python. It does not use LangGraph or a separate Agent SDK. The model has no autonomous tools. Note text is data, and instructions embedded in notes are not executable commands.
+The workflow is implemented in Rust. It does not use LangGraph or a separate Agent SDK. The model has no autonomous tools. Note text is data, and instructions embedded in notes are not executable commands.
 
 Detailed module and lifecycle diagrams: [architecture](https://github.com/espseongsm/obsi-onto/blob/5897a1846c19d949fada7802115c3f7fd669123a/docs/architecture.md).
 
@@ -226,7 +226,7 @@ Use WebGL 2 for 3D with a node selector/source-inspector fallback. Automatic rot
 
 ## 9. Model configuration
 
-`main.py` loads the project `.env` without overriding same-named shell environment variables. Restart after changes. Keep keys in ignored `.env` or the process environment. Missing or invalid generation configuration must leave the app usable in search-only mode.
+The app loads the project `.env` without overriding same-named shell environment variables. Restart after changes. Keep keys in ignored `.env` or the process environment. Missing or invalid generation configuration must leave the app usable in search-only mode.
 
 ### Generation API
 
@@ -250,14 +250,14 @@ A compatible installed local model server at localhost, 127.0.0.1, or ::1 can wo
 OBSI_LLM_URL=http://127.0.0.1:11434/v1 \
 OBSI_LLM_MODEL=your-installed-model \
 OBSI_LLM_API_KEY= \
-uv run main.py
+target/release/obsi-onto
 ```
 
 Generation requests use JSON response format and omit unsupported temperature overrides. Answer requests stream (`stream: true`, server-sent events) within the same response byte limit; a provider that ignores streaming and returns one JSON body is also accepted. Conflict, extraction, and suggestion requests do not stream. The configured status is not a live provider probe. Only HTTP 401, 403, 404, or an invalid URL disable generation until restart. Timeouts, lost connections, HTTP 429, and 5xx responses pause generation calls for 60 seconds. Unreadable JSON, or valid JSON that fails content/citation checks, falls back for the current answer. Local semantic search remains independent.
 
 ### Embeddings
 
-Default: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensions, FastEmbed ONNX on the CPU. **Prepare local search model** downloads public model files; text and explicit relationships are usable beforehand.
+Default: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensions, the fastembed ONNX export run with ONNX Runtime on the CPU. **Prepare local search model** downloads public model files; text and explicit relationships are usable beforehand.
 
 | Variable | Purpose |
 |---|---|
@@ -327,9 +327,6 @@ Only one vault is connected at a time. Changing folders requires deleting the pr
 ## 12. Development and validation
 
 ```sh
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest -q
 cargo fmt --check
 cargo build --release --locked
 cargo test --locked
@@ -346,19 +343,18 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run build:graph
 ```
 
-`.github/workflows/security.yml` runs regression/browser tests, locked Python and JavaScript vulnerability audits, and Gitleaks secret detection on pull requests, main pushes, manual runs and weekly. PR/push secret checks scan the event's commit range; weekly/manual checks scan the full reachable history. Actions are pinned to verified commits, Gitleaks is fixed at 8.30.1, checkout credentials are not persisted, and permissions are read-only. Secret findings do not create PR comments or upload reports. Browser fixtures use only a temporary fictional vault, no `.env`, and no model API requests.
+`.github/workflows/security.yml` runs regression/browser tests, locked Rust (`cargo audit`) and JavaScript vulnerability audits, and Gitleaks secret detection on pull requests, main pushes, manual runs and weekly. PR/push secret checks scan the event's commit range; weekly/manual checks scan the full reachable history. Actions are pinned to verified commits, Gitleaks is fixed at 8.30.1, checkout credentials are not persisted, and permissions are read-only. Secret findings do not create PR comments or upload reports. Browser fixtures use only a temporary fictional vault, no `.env`, and no model API requests.
 
-The dependency audit identified affected Pillow 11.3.0; update to Pillow 12.3.0 with FastEmbed 0.8.1, which supports Pillow 12. Cached weights are reused; runtime-version fingerprint changes rebuild vector caches without downloading weights. See the [Pillow 12.3.0 security fixes](https://pillow.readthedocs.io/en/stable/releasenotes/12.3.0.html).
+Rerun retrieval evaluation with `OBSI_TEST_DATA_DIR=<app data folder> cargo test --release evaluation -- --ignored` after preparing the local embedding model in that folder. It does not load `.env`. It uses five fictional notes and 20 Korean questions in a temporary database, uses local embeddings and no generation, and writes `docs/evaluation.json`.
 
-Rerun retrieval evaluation with `uv run python scripts/evaluate.py` after preparing the local embedding model. The script does not load `.env`; pass a custom `OBSI_DATA_DIR` in the shell. It uses five fictional notes and 20 Korean questions in a temporary database, forces local embeddings and no generation, and writes `docs/evaluation.json`.
-
-The latest implementation checks passed **155 Python tests**, **28 JavaScript tests**, and **4 Chromium browser tests**, plus Ruff, JavaScript syntax, and diff whitespace checks. Locked Python packages (53 registry package/version pairs) passed the OSV audit; npm audit reported zero known vulnerabilities. Redacted Gitleaks scans passed for reachable Git history and the proposed source tree. Tests use fictional vaults and model doubles, including macOS file notifications. Restricted environments can block watcher notifications. Existing RDFLib and test-client deprecation warnings remain. GitHub-hosted checks are additional to this local verification; see the pull request checks for their latest status.
+The latest implementation checks passed **121 Rust tests**, **28 JavaScript tests**, and **4 Chromium browser tests**, plus rustfmt and diff whitespace checks. The two tests that need the real model (the comparison with Python fastembed vectors and the retrieval evaluation) passed when run on request. `cargo audit` found no vulnerabilities in 237 locked crates; it warns that `chrono` and `paste` (used by `tokenizers`) are unmaintained. npm audit reported zero known vulnerabilities. Tests use fictional vaults and model doubles, including real macOS file notifications. Restricted environments can block watcher notifications. GitHub-hosted checks are additional to this local verification; see the pull request checks for their latest status.
 
 | Existing development measurement | Result and scope |
 |---|---|
-| Retrieval on five fictional notes / 20 questions | Hit@5 was 20/20 for lexical, lexical+vector, and lexical+vector+relationship paths; lexical ranking was best on this tuned development sample |
+| Retrieval on five fictional notes / 20 questions | Hit@5 was 20/20 for lexical, lexical+vector, and lexical+vector+relationship paths; lexical ranking was best on this tuned development sample. The Rust rerun gave the same rank for all 60 question/path pairs |
 | Unchanged five-note reconciliation | Zero content reads, embedding calls, and RDF revalidations; approximately 0.9ms elapsed in one cached run |
-| Refactor benchmark on 1,000 synthetic notes | Hybrid search median 131.3→39.9ms; answer without LLM 165.2→79.2ms, using fake embeddings and three-run medians |
+| Refactor benchmark on 1,000 synthetic notes | Hybrid search median 131.3→39.9ms; answer without LLM 165.2→79.2ms, using fake embeddings and three-run medians (Python version) |
+| Server process on 1,000 synthetic notes, Python → Rust | Without the model: peak memory 145.2→78.1 MB, total CPU 8.07→3.44 s. With the model: total CPU 44.9→35.5 s, peak memory 832.3→1,094.0 MB on macOS (see §14) |
 
 These are development measurements, not held-out proof of real-vault quality or performance. Live answer semantics, conflict precision/recall, broad retrieval quality, large-vault resource use, iCloud latency, and sleep/resume behavior need further evaluation.
 
@@ -382,9 +378,9 @@ Exclude `.env`, keys, personal vaults, databases, session files, and personal sc
 
 Keep user-facing instructions and concise features in README. Keep configuration details, API/storage contracts, implementation limits, and validation in this specification. Record dated changes in the development log rather than duplicating chronology in the PRD.
 
-## 14. Rust migration (in progress)
+## 14. Rust migration (done)
 
-The backend moves from Python to Rust in steps. The browser interface, the `/api/*` contracts, the environment variables and the SQLite schema do not change. The Python implementation stays the reference until the Rust server passes the same checks.
+The backend moved from Python to Rust in eight steps. The browser interface, the `/api/*` contracts, the environment variables and the SQLite schema did not change, so an app data folder from the Python version works without changes. On the first start, only the semantic vectors are rebuilt (step 7). Step 8 removed the Python code. Comments that name a Python reference (`app/*.py`, `tests/test_*.py`) refer to the last Python version, commit `a81c99b`.
 
 | Step | Scope | Status |
 |---|---|---|
@@ -395,11 +391,9 @@ The backend moves from Python to Rust in steps. The browser interface, the `/api
 | 5 | HTTP server, local security boundary, static files | Done |
 | 6 | Question jobs, SSE, model calls, suggestions, retention | Done |
 | 7 | File watching and local embeddings | Done |
-| 8 | Benchmark comparison and removal of the Python code | Not started |
+| 8 | Benchmark comparison and removal of the Python code | Done |
 
-Both implementations must open the same database file. Compare performance with `docs/benchmarks/process_baseline.py`, which drives a server process over HTTP; pass the Rust binary with `--server`. Python baselines (median of five runs, 1,000 synthetic notes): without the embedding model, peak memory 145.2 MB, total CPU 8.07 s; with the model, peak memory 832.3 MB, total CPU 44.9 s. See `docs/benchmarks/python-process-baseline*.json`.
-
-Check index parity with `cargo build --release && uv run python scripts/parity.py [vault ...]`. The script indexes each vault with both implementations and compares notes, passages, search tokens and links. The default vaults are `examples/vault` and `tests/parity-vault`, which holds hard cases. The script then adds reviewed and unreviewed candidates to the Python database, and both implementations project its RDF graph: the triples, the check result and the graph neighbors of every active passage must be equal. Both then answer the same questions in each search mode on that database: the plan, the verified evidence rows in order, the graph paths and the warnings must be equal. Until the HTTP server exists, `obsi-onto <vault>` connects a vault, indexes it once, projects and checks the graph and prints the counts; `obsi-onto --graph` and `obsi-onto --retrieve` print the graph and search results of the current index without indexing.
+Both implementations opened the same database file. Until step 8, `scripts/parity.py` checked index parity in CI: it indexed `examples/vault` and `tests/parity-vault` (hard cases) with both implementations and compared notes, passages, search tokens and links. It then added reviewed and unreviewed candidates to the Python database; both implementations projected its RDF graph, and the triples, the check result and the graph neighbors of every active passage had to be equal. Both then answered the same questions in each search mode on that database: the plan, the verified evidence rows in order, the graph paths and the warnings had to be equal. The script, its `obsi-onto <vault>`, `--graph` and `--retrieve` commands and `tests/parity-vault` were removed with the Python code.
 
 Known differences from Python in step 2: files are indexed in sorted path order, so passage IDs can differ; week dates such as `2026-W01-1` are not read as recording dates; a Markdown link with an invalid IPv6 address is kept as a link and does not put the note in the error state; error texts for unreadable files and failed model calls differ. YAML follows the YAML 1.1 value rules of PyYAML, but the parser accepts YAML 1.2 syntax.
 
@@ -409,7 +403,7 @@ Step 4 keeps the Python store's locking: the SQLite connection sits behind a ree
 
 Steps 5 and 6 add the server: `obsi-onto [--port N]` serves the browser interface and every `/api/*` route on `127.0.0.1` (`tiny_http`, 32 worker threads). It keeps the FastAPI boundary: the origin and `Sec-Fetch-Site` checks, the session token, the 64 KiB body limit, the trusted host names and the security headers on every reply. Question jobs run on two worker threads and keep the Python job tables, events, conflict questions and restart rules. Model calls use `ureq` with `rustls`; gzip and deflate bodies are decoded with byte limits. Suggested questions, history retention and relationship candidates move with them. The browser tests now start the release build through `tests/browser_server.cjs`.
 
-Check the HTTP contract with a script that starts both servers on the same vault and compares status, asks in each mode, graphs, conversations, jobs, error replies, retention and deletion. On `examples/vault` and `tests/parity-vault` it found 0 differences.
+A script that started both servers on the same vault compared status, asks in each mode, graphs, conversations, jobs, error replies, retention and deletion. On `examples/vault` and `tests/parity-vault` it found 0 differences.
 
 Known differences from Python in steps 5 and 6:
 
@@ -417,6 +411,7 @@ Known differences from Python in steps 5 and 6:
 - A 422 reply lists `type`, `loc` and `msg` for each failed field; it does not send `input` or `ctx`.
 - A model reply must start within 60 seconds, as in Python, but the whole body can take up to 300 seconds.
 - The progress stream (`/api/query-jobs/{id}/events`) closes the connection after each stream; the interface polls and does not use it.
+- Every reply closes its connection (`Connection: close`). The task pool of `tiny_http` 0.12 loses a wake-up when several connections arrive together, and a connection can then wait for a thread until another kept-alive connection closes. The first page load after a start opens several connections at once and sometimes waited more than 30 seconds (the browser test failed in CI on PR #11 and PR #13). With 12 parallel kept-alive connections to a new server, 2 to 4 waited in 2 of 3 runs before the change; after it, none of 240 connections waited. A server test checks the header with 16 parallel connections.
 
 Step 7 adds file watching and local embeddings:
 
@@ -426,8 +421,31 @@ Step 7 adds file watching and local embeddings:
 - The fingerprint in `models/ready.json` ends with the runtime, `ort2.0.0-rc.15`. On the first start after Python, the vector key changes, so the stored vectors are rebuilt from the cached weights without a download. A test keeps this runtime name equal to the `ort` version in `Cargo.toml`.
 - An external embedding endpoint (`OBSI_EMBEDDING=external`) uses the same bounded HTTP reader as generation and the `OBSI_EMBED_API_KEY` bearer key.
 
-Check the local model against Python fastembed with `OBSI_TEST_DATA_DIR=<app data folder> OBSI_TEST_VECTORS=<json> cargo test -- --ignored`, where the JSON holds texts and their Python vectors. On 29 texts (Korean, English, emoji, empty text and texts longer than 128 tokens), the lowest cosine similarity was 0.9999999999999997, with cached files and after a new download.
+Check the local model against Python fastembed with `OBSI_TEST_DATA_DIR=<app data folder> OBSI_TEST_VECTORS=<json> cargo test --release matches_python -- --ignored`, where the JSON holds texts and their Python vectors. On 29 texts (Korean, English, emoji, empty text and texts longer than 128 tokens), the lowest cosine similarity was 0.9999999999999997, with cached files and after a new download.
 
 Semantic search over HTTP, with the real model in both servers: semantic answers were identical. On the same database, all hybrid answers, their routes and graph paths were also identical. When each server builds its own index, 3 of 18 hybrid answers listed two passages in a different order. The graph route sorts neighbors by section IRI, and section IDs and note IDs differ between two separately built indexes (see step 2).
 
 The release binary is about 38 MB because ONNX Runtime is linked into it.
+
+Step 8 compares the two servers and removes the Python code. `docs/benchmarks/process_baseline.py` (Python standard library only) starts a server process, indexes synthetic notes over HTTP and measures memory, CPU time and response times. Medians of five fresh processes on the same Mac (macOS 27, arm64, 14 cores), 1,000 notes, no LLM; see `docs/benchmarks/python-process-baseline*.json` and `docs/benchmarks/rust-process*.json`:
+
+| Measure | Python, no model | Rust, no model | Python, model | Rust, model |
+|---|---:|---:|---:|---:|
+| Startup | 476 ms | 30 ms | 519 ms | 37 ms |
+| Memory when idle | 76.5 MB | 12.4 MB | 76.5 MB | 12.4 MB |
+| Indexing, wall time | 2.03 s | 0.75 s | 16.78 s | 16.57 s |
+| Indexing, CPU time | 1.66 s | 0.47 s | 33.51 s | 30.02 s |
+| Ask, lexical | 53.8 ms | 32.7 ms | 60.0 ms | 34.6 ms |
+| Ask, hybrid | 54.5 ms | 33.0 ms | 95.4 ms | 49.1 ms |
+| Ask, semantic | – | – | 95.0 ms | 55.7 ms |
+| Graph overview | 12.8 ms | 2.2 ms | 11.7 ms | 2.2 ms |
+| Graph search | 74.1 ms | 34.4 ms | 72.1 ms | 33.9 ms |
+| Memory after indexing | 132.6 MB | 52.9 MB | 815.8 MB | 1,088.8 MB |
+| Peak memory | 145.2 MB | 78.1 MB | 832.3 MB | 1,094.0 MB |
+| Total CPU time | 8.07 s | 3.44 s | 44.9 s | 35.5 s |
+
+With the model, indexing time is set by the model and is the same. Memory is higher in Rust on macOS. With one indexed note, the live allocations are about the same (514 MB in Rust, 537 MB in Python, from `vmmap`); the tokenizer of the 250,000-word vocabulary uses about 280 MB of this. The difference is freed large blocks that the macOS allocator keeps after ONNX Runtime loads the model: `Malloc Large (empty)` is 365 MB in Rust and 35 MB in Python. `malloc_zone_pressure_relief` returns 0 bytes for them. Turning off memory patterns, the CPU arena or prepacking, or putting initializers in the device allocator, did not change them. With the undocumented `MallocLargeCache=0` setting, memory after indexing was 710–735 MB and the peak 831 MB, with the same CPU time; the app does not set it. Linux was not measured.
+
+The retrieval evaluation is now an ignored Rust test (§12). On the same notes and questions, its metrics and all 60 question ranks were equal to the Python result; hybrid search took 3.2 ms per question instead of 32 ms.
+
+Step 8 removed `app/`, `main.py`, the Python tests, `scripts/parity.py`, `scripts/evaluate.py`, `docs/benchmarks/refactor_baseline.py`, `pyproject.toml` and `uv.lock`. CI now builds and tests the Rust code, runs the JavaScript and browser tests, and audits the Rust and JavaScript dependencies.

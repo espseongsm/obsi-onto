@@ -1,5 +1,7 @@
 # MVP 검색·갱신 검증
 
+> 2026-12-05 Rust 재실행: `OBSI_TEST_DATA_DIR=<앱 데이터 폴더> cargo test --release evaluation -- --ignored`. 지표와 질문별 순위 60개가 아래 Python 결과와 같다. 하이브리드 검색은 질문당 32ms에서 3.2ms가 되었다. 현재 `evaluation.json`은 Rust 결과다. 아래 본문은 Python 버전(커밋 `a81c99b` 이전)의 기록이다.
+
 검증일: 2026-09-27. Python 3.12 / macOS arm64. 데이터는 `examples/vault/`의 가상 노트 5개, `scripts/evaluate.py`의 한국어 질문 20개다. 실제 사용자 노트를 읽거나 외부 생성 API에 전송하지 않았다.
 
 ## 자동 동작 검사
