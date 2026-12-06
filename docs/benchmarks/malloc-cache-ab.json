@@ -1,0 +1,1211 @@
+{
+  "date": "2026-12-06",
+  "machine": "macOS-27.0.1-arm64-arm-64bit · 14 cores",
+  "method": "docs/benchmarks/process_baseline.py --notes 1000 --runs 1, run 5 times for each build, old and new in turn. old = 83afd08; new = the same code that sets MallocLargeCache=0 on macOS for local embeddings. 'model' runs use a data folder with the prepared model. Microsoft Defender used about one CPU core during all runs.",
+  "results": {
+    "plain-old": {
+      "median": {
+        "notes": 1000,
+        "startup_ms": 33.8,
+        "idle_rss_mb": 12.5,
+        "startup_cpu_s": 0.02,
+        "index_wall_s": 0.98,
+        "indexed_rss_mb": 53.8,
+        "index_cpu_s": 0.53,
+        "sections": 4000,
+        "embedding_ready": false,
+        "storage_usage": {
+          "database_bytes": 2371584,
+          "wal_bytes": 4194192,
+          "models_bytes": 0,
+          "reclaimable_bytes": 0
+        },
+        "ask_lexical": {
+          "median_ms": 37.13,
+          "p95_ms": 47.77,
+          "repeats": 40
+        },
+        "ask_hybrid": {
+          "median_ms": 39.8,
+          "p95_ms": 48.9,
+          "repeats": 40
+        },
+        "graph_overview": {
+          "median_ms": 2.26,
+          "p95_ms": 2.53,
+          "repeats": 20
+        },
+        "graph_search": {
+          "median_ms": 36.25,
+          "p95_ms": 38.34,
+          "repeats": 20
+        },
+        "status": {
+          "median_ms": 4.79,
+          "p95_ms": 5.17,
+          "repeats": 20
+        },
+        "final_rss_mb": 78.1,
+        "query_cpu_s": 3.11,
+        "total_wall_s": 7.7,
+        "total_cpu_s": 3.8,
+        "peak_rss_mb": 78.1
+      },
+      "runs": [
+        {
+          "notes": 1000,
+          "startup_ms": 663.4,
+          "idle_rss_mb": 12.6,
+          "startup_cpu_s": 0.02,
+          "index_wall_s": 0.98,
+          "indexed_rss_mb": 54.5,
+          "index_cpu_s": 0.53,
+          "sections": 4000,
+          "embedding_ready": false,
+          "storage_usage": {
+            "database_bytes": 2371584,
+            "wal_bytes": 4173592,
+            "models_bytes": 0,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 37.13,
+            "p95_ms": 47.77,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 36.48,
+            "p95_ms": 41.41,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.3,
+            "p95_ms": 2.53,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 37.33,
+            "p95_ms": 40.07,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 4.79,
+            "p95_ms": 4.93,
+            "repeats": 20
+          },
+          "final_rss_mb": 80.3,
+          "query_cpu_s": 3.25,
+          "total_wall_s": 7.7,
+          "total_cpu_s": 3.8,
+          "peak_rss_mb": 80.3
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 26.9,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.01,
+          "index_wall_s": 0.88,
+          "indexed_rss_mb": 54.5,
+          "index_cpu_s": 0.47,
+          "sections": 4000,
+          "embedding_ready": false,
+          "storage_usage": {
+            "database_bytes": 2367488,
+            "wal_bytes": 4194192,
+            "models_bytes": 0,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 36.97,
+            "p95_ms": 42.82,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 35.41,
+            "p95_ms": 41.09,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.26,
+            "p95_ms": 2.74,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 36.4,
+            "p95_ms": 38.34,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 4.88,
+            "p95_ms": 5.78,
+            "repeats": 20
+          },
+          "final_rss_mb": 78.1,
+          "query_cpu_s": 3.11,
+          "total_wall_s": 6.78,
+          "total_cpu_s": 3.59,
+          "peak_rss_mb": 78.1
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 31.7,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.01,
+          "index_wall_s": 0.86,
+          "indexed_rss_mb": 52.9,
+          "index_cpu_s": 0.47,
+          "sections": 4000,
+          "embedding_ready": false,
+          "storage_usage": {
+            "database_bytes": 2371584,
+            "wal_bytes": 4194192,
+            "models_bytes": 0,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 34.96,
+            "p95_ms": 39.8,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 39.8,
+            "p95_ms": 48.9,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.32,
+            "p95_ms": 2.45,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 36.25,
+            "p95_ms": 40.14,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 4.76,
+            "p95_ms": 5.5,
+            "repeats": 20
+          },
+          "final_rss_mb": 78.3,
+          "query_cpu_s": 3.16,
+          "total_wall_s": 6.84,
+          "total_cpu_s": 3.64,
+          "peak_rss_mb": 78.3
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 33.8,
+          "idle_rss_mb": 12.4,
+          "startup_cpu_s": 0.02,
+          "index_wall_s": 2.46,
+          "indexed_rss_mb": 53.5,
+          "index_cpu_s": 1.32,
+          "sections": 4000,
+          "embedding_ready": false,
+          "storage_usage": {
+            "database_bytes": 2371584,
+            "wal_bytes": 4194192,
+            "models_bytes": 0,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 45.48,
+            "p95_ms": 55.29,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 43.01,
+            "p95_ms": 52.21,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.18,
+            "p95_ms": 2.36,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 35.42,
+            "p95_ms": 38.34,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 4.8,
+            "p95_ms": 5.0,
+            "repeats": 20
+          },
+          "final_rss_mb": 76.5,
+          "query_cpu_s": 3.07,
+          "total_wall_s": 8.99,
+          "total_cpu_s": 4.41,
+          "peak_rss_mb": 76.5
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 41.3,
+          "idle_rss_mb": 12.4,
+          "startup_cpu_s": 0.02,
+          "index_wall_s": 2.55,
+          "indexed_rss_mb": 53.8,
+          "index_cpu_s": 1.43,
+          "sections": 4000,
+          "embedding_ready": false,
+          "storage_usage": {
+            "database_bytes": 2355200,
+            "wal_bytes": 4177712,
+            "models_bytes": 0,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 41.67,
+            "p95_ms": 57.04,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 44.67,
+            "p95_ms": 50.78,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.23,
+            "p95_ms": 2.8,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 35.4,
+            "p95_ms": 37.71,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 4.78,
+            "p95_ms": 5.17,
+            "repeats": 20
+          },
+          "final_rss_mb": 77.8,
+          "query_cpu_s": 3.08,
+          "total_wall_s": 8.99,
+          "total_cpu_s": 4.53,
+          "peak_rss_mb": 77.8
+        }
+      ]
+    },
+    "plain-new": {
+      "median": {
+        "notes": 1000,
+        "startup_ms": 61.6,
+        "idle_rss_mb": 12.5,
+        "startup_cpu_s": 0.03,
+        "index_wall_s": 2.25,
+        "indexed_rss_mb": 52.0,
+        "index_cpu_s": 1.2,
+        "sections": 4000,
+        "embedding_ready": false,
+        "storage_usage": {
+          "database_bytes": 2379776,
+          "wal_bytes": 4185952,
+          "models_bytes": 0,
+          "reclaimable_bytes": 0
+        },
+        "ask_lexical": {
+          "median_ms": 44.08,
+          "p95_ms": 52.84,
+          "repeats": 40
+        },
+        "ask_hybrid": {
+          "median_ms": 43.95,
+          "p95_ms": 52.64,
+          "repeats": 40
+        },
+        "graph_overview": {
+          "median_ms": 2.25,
+          "p95_ms": 2.72,
+          "repeats": 20
+        },
+        "graph_search": {
+          "median_ms": 39.09,
+          "p95_ms": 41.11,
+          "repeats": 20
+        },
+        "status": {
+          "median_ms": 5.21,
+          "p95_ms": 5.75,
+          "repeats": 20
+        },
+        "final_rss_mb": 75.3,
+        "query_cpu_s": 3.2,
+        "total_wall_s": 8.86,
+        "total_cpu_s": 4.43,
+        "peak_rss_mb": 75.3
+      },
+      "runs": [
+        {
+          "notes": 1000,
+          "startup_ms": 573.4,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.03,
+          "index_wall_s": 0.88,
+          "indexed_rss_mb": 51.9,
+          "index_cpu_s": 0.48,
+          "sections": 4000,
+          "embedding_ready": false,
+          "storage_usage": {
+            "database_bytes": 2387968,
+            "wal_bytes": 4185952,
+            "models_bytes": 0,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 36.8,
+            "p95_ms": 42.62,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 35.98,
+            "p95_ms": 43.26,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.34,
+            "p95_ms": 2.72,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 40.48,
+            "p95_ms": 41.97,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 5.3,
+            "p95_ms": 5.99,
+            "repeats": 20
+          },
+          "final_rss_mb": 75.4,
+          "query_cpu_s": 3.2,
+          "total_wall_s": 7.43,
+          "total_cpu_s": 3.71,
+          "peak_rss_mb": 75.4
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 61.6,
+          "idle_rss_mb": 12.4,
+          "startup_cpu_s": 0.03,
+          "index_wall_s": 2.25,
+          "indexed_rss_mb": 52.3,
+          "index_cpu_s": 1.2,
+          "sections": 4000,
+          "embedding_ready": false,
+          "storage_usage": {
+            "database_bytes": 2379776,
+            "wal_bytes": 4190072,
+            "models_bytes": 0,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 45.57,
+            "p95_ms": 56.41,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 43.95,
+            "p95_ms": 53.05,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.26,
+            "p95_ms": 2.33,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 39.09,
+            "p95_ms": 41.11,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 5.2,
+            "p95_ms": 5.52,
+            "repeats": 20
+          },
+          "final_rss_mb": 75.4,
+          "query_cpu_s": 3.2,
+          "total_wall_s": 8.94,
+          "total_cpu_s": 4.43,
+          "peak_rss_mb": 75.4
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 72.8,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.04,
+          "index_wall_s": 1.92,
+          "indexed_rss_mb": 52.0,
+          "index_cpu_s": 1.08,
+          "sections": 4000,
+          "embedding_ready": false,
+          "storage_usage": {
+            "database_bytes": 2371584,
+            "wal_bytes": 4181832,
+            "models_bytes": 0,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 44.08,
+            "p95_ms": 54.67,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 52.35,
+            "p95_ms": 59.64,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.22,
+            "p95_ms": 2.84,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 39.49,
+            "p95_ms": 41.38,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 5.25,
+            "p95_ms": 5.8,
+            "repeats": 20
+          },
+          "final_rss_mb": 75.3,
+          "query_cpu_s": 3.3,
+          "total_wall_s": 8.86,
+          "total_cpu_s": 4.42,
+          "peak_rss_mb": 75.3
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 52.1,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.03,
+          "index_wall_s": 2.4,
+          "indexed_rss_mb": 51.9,
+          "index_cpu_s": 1.25,
+          "sections": 4000,
+          "embedding_ready": false,
+          "storage_usage": {
+            "database_bytes": 2363392,
+            "wal_bytes": 4181832,
+            "models_bytes": 0,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 44.84,
+            "p95_ms": 52.84,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 45.76,
+            "p95_ms": 52.64,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.24,
+            "p95_ms": 2.28,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 38.45,
+            "p95_ms": 40.51,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 5.21,
+            "p95_ms": 5.57,
+            "repeats": 20
+          },
+          "final_rss_mb": 75.2,
+          "query_cpu_s": 3.16,
+          "total_wall_s": 9.04,
+          "total_cpu_s": 4.44,
+          "peak_rss_mb": 75.2
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 45.6,
+          "idle_rss_mb": 12.4,
+          "startup_cpu_s": 0.03,
+          "index_wall_s": 2.37,
+          "indexed_rss_mb": 52.2,
+          "index_cpu_s": 1.32,
+          "sections": 4000,
+          "embedding_ready": false,
+          "storage_usage": {
+            "database_bytes": 2383872,
+            "wal_bytes": 4198312,
+            "models_bytes": 0,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 43.96,
+            "p95_ms": 49.64,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 42.71,
+            "p95_ms": 49.97,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.25,
+            "p95_ms": 2.79,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 38.8,
+            "p95_ms": 40.22,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 5.12,
+            "p95_ms": 5.75,
+            "repeats": 20
+          },
+          "final_rss_mb": 75.1,
+          "query_cpu_s": 3.16,
+          "total_wall_s": 8.86,
+          "total_cpu_s": 4.51,
+          "peak_rss_mb": 75.1
+        }
+      ]
+    },
+    "model-old": {
+      "median": {
+        "notes": 1000,
+        "startup_ms": 33.4,
+        "idle_rss_mb": 12.5,
+        "startup_cpu_s": 0.02,
+        "index_wall_s": 17.56,
+        "indexed_rss_mb": 1083.9,
+        "index_cpu_s": 30.66,
+        "sections": 4000,
+        "embedding_ready": true,
+        "storage_usage": {
+          "database_bytes": 17526784,
+          "wal_bytes": 4441392,
+          "models_bytes": 252141638,
+          "reclaimable_bytes": 0
+        },
+        "ask_lexical": {
+          "median_ms": 43.47,
+          "p95_ms": 49.05,
+          "repeats": 40
+        },
+        "ask_hybrid": {
+          "median_ms": 61.69,
+          "p95_ms": 69.05,
+          "repeats": 40
+        },
+        "ask_semantic": {
+          "median_ms": 61.64,
+          "p95_ms": 69.09,
+          "repeats": 40
+        },
+        "graph_overview": {
+          "median_ms": 2.24,
+          "p95_ms": 2.41,
+          "repeats": 20
+        },
+        "graph_search": {
+          "median_ms": 36.55,
+          "p95_ms": 38.49,
+          "repeats": 20
+        },
+        "status": {
+          "median_ms": 6.76,
+          "p95_ms": 7.63,
+          "repeats": 20
+        },
+        "final_rss_mb": 1109.0,
+        "query_cpu_s": 5.65,
+        "total_wall_s": 26.83,
+        "total_cpu_s": 36.33,
+        "peak_rss_mb": 1109.0
+      },
+      "runs": [
+        {
+          "notes": 1000,
+          "startup_ms": 33.4,
+          "idle_rss_mb": 12.4,
+          "startup_cpu_s": 0.01,
+          "index_wall_s": 16.95,
+          "indexed_rss_mb": 1089.0,
+          "index_cpu_s": 30.83,
+          "sections": 4000,
+          "embedding_ready": true,
+          "storage_usage": {
+            "database_bytes": 17530880,
+            "wal_bytes": 4461992,
+            "models_bytes": 252141638,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 35.98,
+            "p95_ms": 41.05,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 51.77,
+            "p95_ms": 58.53,
+            "repeats": 40
+          },
+          "ask_semantic": {
+            "median_ms": 51.52,
+            "p95_ms": 56.39,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.29,
+            "p95_ms": 2.43,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 37.01,
+            "p95_ms": 38.66,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 6.89,
+            "p95_ms": 7.63,
+            "repeats": 20
+          },
+          "final_rss_mb": 1113.9,
+          "query_cpu_s": 5.66,
+          "total_wall_s": 25.63,
+          "total_cpu_s": 36.52,
+          "peak_rss_mb": 1113.9
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 28.2,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.02,
+          "index_wall_s": 16.94,
+          "indexed_rss_mb": 951.3,
+          "index_cpu_s": 30.66,
+          "sections": 4000,
+          "embedding_ready": true,
+          "storage_usage": {
+            "database_bytes": 17543168,
+            "wal_bytes": 4589712,
+            "models_bytes": 252141638,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 43.47,
+            "p95_ms": 51.57,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 63.46,
+            "p95_ms": 73.24,
+            "repeats": 40
+          },
+          "ask_semantic": {
+            "median_ms": 63.39,
+            "p95_ms": 69.99,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.23,
+            "p95_ms": 2.28,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 36.51,
+            "p95_ms": 38.49,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 6.76,
+            "p95_ms": 8.01,
+            "repeats": 20
+          },
+          "final_rss_mb": 794.0,
+          "query_cpu_s": 5.65,
+          "total_wall_s": 26.83,
+          "total_cpu_s": 36.33,
+          "peak_rss_mb": 1085.1
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 33.2,
+          "idle_rss_mb": 12.6,
+          "startup_cpu_s": 0.02,
+          "index_wall_s": 17.56,
+          "indexed_rss_mb": 1105.6,
+          "index_cpu_s": 31.37,
+          "sections": 4000,
+          "embedding_ready": true,
+          "storage_usage": {
+            "database_bytes": 17514496,
+            "wal_bytes": 4441392,
+            "models_bytes": 252141638,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 35.9,
+            "p95_ms": 42.44,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 52.98,
+            "p95_ms": 78.62,
+            "repeats": 40
+          },
+          "ask_semantic": {
+            "median_ms": 55.25,
+            "p95_ms": 61.32,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.4,
+            "p95_ms": 2.69,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 38.32,
+            "p95_ms": 40.77,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 7.3,
+            "p95_ms": 8.8,
+            "repeats": 20
+          },
+          "final_rss_mb": 1128.2,
+          "query_cpu_s": 5.88,
+          "total_wall_s": 26.79,
+          "total_cpu_s": 37.29,
+          "peak_rss_mb": 1128.2
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 36.5,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.02,
+          "index_wall_s": 17.74,
+          "indexed_rss_mb": 1083.5,
+          "index_cpu_s": 29.82,
+          "sections": 4000,
+          "embedding_ready": true,
+          "storage_usage": {
+            "database_bytes": 17526784,
+            "wal_bytes": 4297192,
+            "models_bytes": 252141638,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 44.51,
+            "p95_ms": 49.05,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 62.4,
+            "p95_ms": 69.05,
+            "repeats": 40
+          },
+          "ask_semantic": {
+            "median_ms": 63.55,
+            "p95_ms": 71.63,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.23,
+            "p95_ms": 2.41,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 35.89,
+            "p95_ms": 37.52,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 6.72,
+            "p95_ms": 7.54,
+            "repeats": 20
+          },
+          "final_rss_mb": 1109.0,
+          "query_cpu_s": 5.61,
+          "total_wall_s": 27.57,
+          "total_cpu_s": 35.46,
+          "peak_rss_mb": 1109.0
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 44.4,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.02,
+          "index_wall_s": 17.72,
+          "indexed_rss_mb": 1083.9,
+          "index_cpu_s": 29.92,
+          "sections": 4000,
+          "embedding_ready": true,
+          "storage_usage": {
+            "database_bytes": 17526784,
+            "wal_bytes": 4437272,
+            "models_bytes": 252141638,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 45.23,
+            "p95_ms": 54.49,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 61.69,
+            "p95_ms": 68.95,
+            "repeats": 40
+          },
+          "ask_semantic": {
+            "median_ms": 61.64,
+            "p95_ms": 69.09,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.24,
+            "p95_ms": 2.29,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 36.55,
+            "p95_ms": 38.07,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 6.65,
+            "p95_ms": 7.6,
+            "repeats": 20
+          },
+          "final_rss_mb": 948.6,
+          "query_cpu_s": 5.63,
+          "total_wall_s": 27.55,
+          "total_cpu_s": 35.57,
+          "peak_rss_mb": 1089.0
+        }
+      ]
+    },
+    "model-new": {
+      "median": {
+        "notes": 1000,
+        "startup_ms": 62.4,
+        "idle_rss_mb": 12.5,
+        "startup_cpu_s": 0.03,
+        "index_wall_s": 17.54,
+        "indexed_rss_mb": 734.0,
+        "index_cpu_s": 29.94,
+        "sections": 4000,
+        "embedding_ready": true,
+        "storage_usage": {
+          "database_bytes": 17530880,
+          "wal_bytes": 4643272,
+          "models_bytes": 252141638,
+          "reclaimable_bytes": 0
+        },
+        "ask_lexical": {
+          "median_ms": 45.49,
+          "p95_ms": 54.58,
+          "repeats": 40
+        },
+        "ask_hybrid": {
+          "median_ms": 63.59,
+          "p95_ms": 70.25,
+          "repeats": 40
+        },
+        "ask_semantic": {
+          "median_ms": 62.75,
+          "p95_ms": 71.38,
+          "repeats": 40
+        },
+        "graph_overview": {
+          "median_ms": 2.28,
+          "p95_ms": 2.54,
+          "repeats": 20
+        },
+        "graph_search": {
+          "median_ms": 39.92,
+          "p95_ms": 41.08,
+          "repeats": 20
+        },
+        "status": {
+          "median_ms": 7.32,
+          "p95_ms": 8.16,
+          "repeats": 20
+        },
+        "final_rss_mb": 758.4,
+        "query_cpu_s": 5.81,
+        "total_wall_s": 27.57,
+        "total_cpu_s": 35.79,
+        "peak_rss_mb": 831.0
+      },
+      "runs": [
+        {
+          "notes": 1000,
+          "startup_ms": 27.0,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.02,
+          "index_wall_s": 17.14,
+          "indexed_rss_mb": 734.3,
+          "index_cpu_s": 31.04,
+          "sections": 4000,
+          "embedding_ready": true,
+          "storage_usage": {
+            "database_bytes": 17555456,
+            "wal_bytes": 4643272,
+            "models_bytes": 252141638,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 37.76,
+            "p95_ms": 44.54,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 52.51,
+            "p95_ms": 58.63,
+            "repeats": 40
+          },
+          "ask_semantic": {
+            "median_ms": 52.39,
+            "p95_ms": 59.76,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.28,
+            "p95_ms": 2.72,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 41.25,
+            "p95_ms": 41.87,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 7.8,
+            "p95_ms": 8.31,
+            "repeats": 20
+          },
+          "final_rss_mb": 758.5,
+          "query_cpu_s": 5.87,
+          "total_wall_s": 26.04,
+          "total_cpu_s": 36.93,
+          "peak_rss_mb": 831.1
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 43.6,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.03,
+          "index_wall_s": 17.54,
+          "indexed_rss_mb": 733.9,
+          "index_cpu_s": 29.69,
+          "sections": 4000,
+          "embedding_ready": true,
+          "storage_usage": {
+            "database_bytes": 17530880,
+            "wal_bytes": 4284832,
+            "models_bytes": 252141638,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 48.76,
+            "p95_ms": 54.96,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 63.6,
+            "p95_ms": 70.25,
+            "repeats": 40
+          },
+          "ask_semantic": {
+            "median_ms": 63.86,
+            "p95_ms": 71.4,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.27,
+            "p95_ms": 2.44,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 39.92,
+            "p95_ms": 42.16,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 7.32,
+            "p95_ms": 7.92,
+            "repeats": 20
+          },
+          "final_rss_mb": 758.4,
+          "query_cpu_s": 5.85,
+          "total_wall_s": 27.72,
+          "total_cpu_s": 35.57,
+          "peak_rss_mb": 831.3
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 62.4,
+          "idle_rss_mb": 12.6,
+          "startup_cpu_s": 0.03,
+          "index_wall_s": 18.04,
+          "indexed_rss_mb": 734.0,
+          "index_cpu_s": 29.94,
+          "sections": 4000,
+          "embedding_ready": true,
+          "storage_usage": {
+            "database_bytes": 17534976,
+            "wal_bytes": 4746272,
+            "models_bytes": 252141638,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 46.62,
+            "p95_ms": 55.08,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 63.59,
+            "p95_ms": 72.04,
+            "repeats": 40
+          },
+          "ask_semantic": {
+            "median_ms": 62.75,
+            "p95_ms": 71.38,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.28,
+            "p95_ms": 2.9,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 40.1,
+            "p95_ms": 41.08,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 7.5,
+            "p95_ms": 8.65,
+            "repeats": 20
+          },
+          "final_rss_mb": 758.3,
+          "query_cpu_s": 5.81,
+          "total_wall_s": 28.09,
+          "total_cpu_s": 35.79,
+          "peak_rss_mb": 831.0
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 65.0,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.03,
+          "index_wall_s": 17.45,
+          "indexed_rss_mb": 734.1,
+          "index_cpu_s": 29.67,
+          "sections": 4000,
+          "embedding_ready": true,
+          "storage_usage": {
+            "database_bytes": 17514496,
+            "wal_bytes": 4297192,
+            "models_bytes": 252141638,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 45.49,
+            "p95_ms": 53.58,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 63.95,
+            "p95_ms": 72.01,
+            "repeats": 40
+          },
+          "ask_semantic": {
+            "median_ms": 62.81,
+            "p95_ms": 72.02,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.3,
+            "p95_ms": 2.54,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 39.52,
+            "p95_ms": 40.56,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 7.25,
+            "p95_ms": 8.14,
+            "repeats": 20
+          },
+          "final_rss_mb": 758.7,
+          "query_cpu_s": 5.79,
+          "total_wall_s": 27.45,
+          "total_cpu_s": 35.49,
+          "peak_rss_mb": 831.0
+        },
+        {
+          "notes": 1000,
+          "startup_ms": 62.4,
+          "idle_rss_mb": 12.5,
+          "startup_cpu_s": 0.03,
+          "index_wall_s": 17.67,
+          "indexed_rss_mb": 733.8,
+          "index_cpu_s": 29.98,
+          "sections": 4000,
+          "embedding_ready": true,
+          "storage_usage": {
+            "database_bytes": 17498112,
+            "wal_bytes": 4746272,
+            "models_bytes": 252141638,
+            "reclaimable_bytes": 0
+          },
+          "ask_lexical": {
+            "median_ms": 44.04,
+            "p95_ms": 54.58,
+            "repeats": 40
+          },
+          "ask_hybrid": {
+            "median_ms": 61.52,
+            "p95_ms": 69.87,
+            "repeats": 40
+          },
+          "ask_semantic": {
+            "median_ms": 61.95,
+            "p95_ms": 68.12,
+            "repeats": 40
+          },
+          "graph_overview": {
+            "median_ms": 2.23,
+            "p95_ms": 2.41,
+            "repeats": 20
+          },
+          "graph_search": {
+            "median_ms": 39.28,
+            "p95_ms": 40.3,
+            "repeats": 20
+          },
+          "status": {
+            "median_ms": 7.29,
+            "p95_ms": 8.16,
+            "repeats": 20
+          },
+          "final_rss_mb": 758.2,
+          "query_cpu_s": 5.79,
+          "total_wall_s": 27.57,
+          "total_cpu_s": 35.8,
+          "peak_rss_mb": 830.9
+        }
+      ]
+    }
+  }
+}

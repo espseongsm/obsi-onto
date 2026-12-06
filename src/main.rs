@@ -66,6 +66,10 @@ fn open_browser(url: &str) {
 
 fn serve(port: u16) -> Result<()> {
     let config = Config::from_env()?;
+    #[cfg(target_os = "macos")]
+    if config.embedding_provider == "local" {
+        release_freed_large_blocks();
+    }
     let embedder = embedding::create(&config)?;
     let service = Service::new(config, embedder)?;
     let (server, app) = server::bind(service.clone(), port, PathBuf::from(ROOT))?;
@@ -94,6 +98,29 @@ fn run() -> Result<()> {
         },
         _ => invalid("Usage: obsi-onto [--port PORT]"),
     }
+}
+
+/// On macOS, run this program again once with `MallocLargeCache=0`.
+///
+/// ONNX Runtime frees large blocks after it loads the local model. Without this setting the
+/// macOS allocator keeps about 350 MB of them. Without the model the setting only costs time,
+/// so `serve` calls this for local embeddings only. libmalloc reads the setting only when a
+/// process starts, so the program replaces itself (same PID). A value that is already set is
+/// kept.
+#[cfg(target_os = "macos")]
+fn release_freed_large_blocks() {
+    use std::os::unix::process::CommandExt;
+    if std::env::var_os("MallocLargeCache").is_some() {
+        return;
+    }
+    let Ok(program) = std::env::current_exe() else {
+        return;
+    };
+    let error = std::process::Command::new(program)
+        .args(std::env::args_os().skip(1))
+        .env("MallocLargeCache", "0")
+        .exec();
+    eprintln!("Could not restart with MallocLargeCache=0: {error}");
 }
 
 fn main() {
