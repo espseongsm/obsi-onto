@@ -444,7 +444,21 @@ Step 8 compares the two servers and removes the Python code. `docs/benchmarks/pr
 | Peak memory | 145.2 MB | 78.1 MB | 832.3 MB | 1,094.0 MB |
 | Total CPU time | 8.07 s | 3.44 s | 44.9 s | 35.5 s |
 
-With the model, indexing time is set by the model and is the same. Memory is higher in Rust on macOS. With one indexed note, the live allocations are about the same (514 MB in Rust, 537 MB in Python, from `vmmap`); the tokenizer of the 250,000-word vocabulary uses about 280 MB of this. The difference is freed large blocks that the macOS allocator keeps after ONNX Runtime loads the model: `Malloc Large (empty)` is 365 MB in Rust and 35 MB in Python. `malloc_zone_pressure_relief` returns 0 bytes for them. Turning off memory patterns, the CPU arena or prepacking, or putting initializers in the device allocator, did not change them. With the undocumented `MallocLargeCache=0` setting, memory after indexing was 710–735 MB and the peak 831 MB, with the same CPU time; the app does not set it. Linux was not measured.
+With the model, indexing time is set by the model and is the same. Memory is higher in Rust on macOS. With one indexed note, the live allocations are about the same (514 MB in Rust, 537 MB in Python, from `vmmap`); the tokenizer of the 250,000-word vocabulary uses about 280 MB of this. The difference is freed large blocks that the macOS allocator keeps after ONNX Runtime loads the model: `Malloc Large (empty)` is 365 MB in Rust and 35 MB in Python. `malloc_zone_pressure_relief` returns 0 bytes for them. Turning off memory patterns, the CPU arena or prepacking, or putting initializers in the device allocator, did not change them. The undocumented `MallocLargeCache=0` setting makes the allocator return these blocks. Linux was not measured.
+
+Since 2026-12-06, on macOS, the server sets `MallocLargeCache=0` when embeddings are local: `serve` runs the program again once with the setting (same PID), because libmalloc reads it only at process start. A value that is already set is kept, so `MallocLargeCache=1` turns this off. External embeddings and other systems do not change. Medians of five runs of each build, old and new in turn, 1,000 notes; see `docs/benchmarks/malloc-cache-ab.json`. Microsoft Defender used about one CPU core during all runs, so these times are higher than in the table above:
+
+| Measure | Model, before | Model, after | No model prepared, before | No model prepared, after |
+|---|---:|---:|---:|---:|
+| Startup | 33 ms | 62 ms | 34 ms | 62 ms |
+| Indexing, wall time | 17.56 s | 17.54 s | 0.98 s | 2.25 s |
+| Indexing, CPU time | 30.66 s | 29.94 s | 0.53 s | 1.20 s |
+| Ask, hybrid | 61.7 ms | 63.6 ms | 39.8 ms | 44.0 ms |
+| Memory after indexing | 1,083.9 MB | 734.0 MB | 53.8 MB | 52.0 MB |
+| Peak memory | 1,109.0 MB | 831.0 MB | 78.1 MB | 75.3 MB |
+| Total CPU time | 36.33 s | 35.79 s | 3.80 s | 4.43 s |
+
+With the model, memory is 32% lower after indexing and 25% lower at the peak, and CPU time is the same. The second start adds about 28 ms. Before the model is prepared, the setting has no memory benefit and indexing needs about twice the CPU time, because each freed large block goes back to the system. This state lasts only until the model is prepared.
 
 The retrieval evaluation is now an ignored Rust test (§12). On the same notes and questions, its metrics and all 60 question ranks were equal to the Python result; hybrid search took 3.2 ms per question instead of 32 ms.
 
