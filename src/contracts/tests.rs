@@ -95,7 +95,7 @@ fn model_outputs_are_bounded() {
     let conflict = json!({"subject": "s", "question": "q", "reason": "r", "classification": "needs_context", "a": side, "b": side});
     assert_eq!(
         conflict_output(&json!({"conflicts": [conflict.clone()]})).unwrap(),
-        [conflict.clone()]
+        std::slice::from_ref(&conflict)
     );
     assert!(
         conflict_output(&json!({"conflicts": []}))

@@ -96,10 +96,10 @@ fn project(
     let mut sources: Vec<i64> = Vec::new();
     let mut by_source: HashMap<i64, &Row> = HashMap::new();
     for item in evidence.unwrap_or_default() {
-        if let Some(id) = item["id"].as_i64() {
-            if by_source.insert(id, item).is_none() {
-                sources.push(id);
-            }
+        if let Some(id) = item["id"].as_i64()
+            && by_source.insert(id, item).is_none()
+        {
+            sources.push(id);
         }
     }
     let mut sql = "SELECT s.*,n.path,n.title,n.record_date FROM sections s \

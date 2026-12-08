@@ -432,3 +432,16 @@
 - 사용자가 첫 GitHub Release를 `v0.3.0`으로 정했다. `Cargo.toml` 버전을 0.1.0에서 0.3.0으로 올려 태그와 맞췄다(`Cargo.lock`의 자기 패키지 버전도 함께 바뀜).
 - 릴리스에는 소스만 올린다. 서버가 실행 중에 `web/` 폴더를 읽으므로 실행 파일 하나만으로는 동작하지 않는다. 설치는 README의 소스 빌드 방법을 따른다.
 - 확인: Rust 테스트 122개 통과, `cargo fmt --check` 통과.
+
+### README: Rust 설치 안내
+
+- Rust가 없는 사용자를 위해 README의 "Get started"에 설치 순서를 넣었다(`xcode-select --install`, `rustup` 설치 명령). 미리 빌드한 실행 파일은 아직 없다고 적었다.
+- 지원 플랫폼을 적었다. macOS는 확인한 플랫폼이다. Linux는 CI에서 빌드와 테스트만 통과하고, Finder 폴더 선택이 없다. Windows는 지원하지 않는다(코드가 Unix 전용 API를 쓴다).
+
+### 빌드: 개발 빌드의 디버그 정보 줄임
+
+- `Cargo.toml`에 `[profile.dev] debug = "line-tables-only"`를 넣었다. `target/debug`가 3.1 GB에서 879 MB로 줄었다(같은 명령을 다시 빌드한 뒤 측정).
+- 패닉의 파일과 줄 번호는 그대로다. 디버거에서 변수 값은 볼 수 없다. 릴리스 빌드는 바뀌지 않는다.
+- 확인: `cargo check` 통과, 테스트 122개 통과, `cargo fmt --check` 통과. `cargo clippy -- -D warnings`는 이 변경 전부터 오류 3건으로 실패했다(clippy 0.1.94).
+- clippy 오류 3건을 고쳤다: `graph_view.rs`의 겹친 `if`, `search.rs`의 `match`(테스트 밖에서만 허용 표시), `storage.rs`의 `transmute` 타입 표기. 테스트 코드의 지적 1건(`contracts/tests.rs`의 불필요한 `clone`)도 고쳤다. 동작은 바뀌지 않는다. 이제 clippy가 통과한다.
+- README의 Rust 최소 버전을 1.85에서 1.88로 고쳤다. 코드가 `let` 체인을 쓰고, 이 문법은 1.88부터 된다.
