@@ -415,3 +415,14 @@
 - 처음 설계는 `main` 시작에서 항상 다시 실행했다. 모델 없는 측정에서 비용을 보고, 로컬 임베딩일 때만 하도록 `serve`로 옮겼다.
 - 확인: Rust 122개 통과, `cargo fmt --check` 통과. 로컬(설정 0), 미리 `1`을 준 경우(1 유지), 외부 임베딩(설정 없음)을 실제 프로세스 환경에서 확인했다.
 - 참고: `cargo clippy -- -D warnings`에서 기존 코드 오류 4건이 나온다(`graph_view.rs:99`, `search.rs:405`, `storage.rs:74`, `contracts/tests.rs:96`). CI는 clippy를 실행하지 않는다. 이번 변경 범위가 아니어서 고치지 않았다.
+
+## 2026-12-08
+
+### 보안: `serde_json` 취약점 2건 수정
+
+- 12-07 예약 보안 검사(`cargo audit`)가 실패했다. `serde_json` 1.0.154에 새 취약점 2건이 공개됐다.
+  - RUSTSEC-2026-0649: Map에서 `RawValue`를 역직렬화할 때 JSON 검증을 건너뛴다.
+  - RUSTSEC-2026-0650: 신뢰할 수 없는 입력에서 `Value`를 파싱하면 스택이 넘칠 수 있다. 이 앱은 HTTP 요청, LLM 응답, 외부 임베딩 응답을 파싱한다.
+- 수정: `cargo update -p serde_json`으로 1.0.157로 올렸다. `Cargo.lock`만 바뀌었다.
+- 확인: `cargo audit` 취약점 0건(유지보수 중단 경고 2건은 그대로: `chrono`, `paste`). Rust 테스트 122개 통과.
+- 참고: 로컬 `.git/refs/heads`에 `main 2` 파일이 있어 `git fetch`가 실패했다. 폴더 동기화가 만든 복사본으로 보이며, 이미 `main` 이력에 있는 `83afd08`을 가리켰다. 저장소 밖으로 옮겼다.
