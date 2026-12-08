@@ -25,7 +25,24 @@ The demo uses fictional notes and evidence search without an LLM.
 
 ## Get started
 
-You need Git and a current stable [Rust](https://www.rust-lang.org/tools/install) toolchain (`rustup`). The first build downloads the dependencies and ONNX Runtime and takes a few minutes. The build and the local search-model download need internet access.
+You need Git and a current stable [Rust](https://www.rust-lang.org/tools/install) toolchain (`rustup`), version 1.88 or later. The first build downloads the dependencies and ONNX Runtime and takes a few minutes. The build and the local search-model download need internet access.
+
+### Install Rust first (if you do not have it)
+
+There is no prebuilt download yet, so you build the app from source. On macOS, run these two commands in Terminal:
+
+```sh
+xcode-select --install
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+1. The first command installs the compiler tools and Git. Skip it if they are already installed.
+2. The second command installs Rust. Press Enter to accept the default options.
+3. Close Terminal, open it again, and continue with the commands below.
+
+### Build and run
+
+Supported platforms: macOS is the tested platform. Linux builds and passes the automated tests, but the running app is not checked there, and **Choose in Finder** is not available; enter the vault path instead. Windows is not supported.
 
 ```sh
 git clone https://github.com/espseongsm/obsi-onto.git

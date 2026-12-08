@@ -27,3 +27,7 @@ yaml-rust2 = "0.13.2"
 
 [dev-dependencies]
 tempfile = "3.27.0"
+
+[profile.dev]
+# Keep file and line in panics, but drop variable data to make target/debug smaller.
+debug = "line-tables-only"

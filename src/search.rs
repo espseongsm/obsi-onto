@@ -402,6 +402,8 @@ impl Search {
         }
         if mode != "lexical" && self.embedder.ready() && !allowed.is_empty() {
             let semantic = || -> Result<Vec<i64>> {
+                // Outside tests the enum has one variant, so clippy sees an infallible match.
+                #[cfg_attr(not(test), allow(clippy::infallible_destructuring_match))]
                 let vector = match query_vector {
                     #[cfg(test)]
                     QueryVector::Compute => self
