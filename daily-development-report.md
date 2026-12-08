@@ -426,3 +426,9 @@
 - 수정: `cargo update -p serde_json`으로 1.0.157로 올렸다. `Cargo.lock`만 바뀌었다.
 - 확인: `cargo audit` 취약점 0건(유지보수 중단 경고 2건은 그대로: `chrono`, `paste`). Rust 테스트 122개 통과.
 - 참고: 로컬 `.git/refs/heads`에 `main 2` 파일이 있어 `git fetch`가 실패했다. 폴더 동기화가 만든 복사본으로 보이며, 이미 `main` 이력에 있는 `83afd08`을 가리켰다. 저장소 밖으로 옮겼다.
+
+### 릴리스: v0.3.0
+
+- 사용자가 첫 GitHub Release를 `v0.3.0`으로 정했다. `Cargo.toml` 버전을 0.1.0에서 0.3.0으로 올려 태그와 맞췄다(`Cargo.lock`의 자기 패키지 버전도 함께 바뀜).
+- 릴리스에는 소스만 올린다. 서버가 실행 중에 `web/` 폴더를 읽으므로 실행 파일 하나만으로는 동작하지 않는다. 설치는 README의 소스 빌드 방법을 따른다.
+- 확인: Rust 테스트 122개 통과, `cargo fmt --check` 통과.
